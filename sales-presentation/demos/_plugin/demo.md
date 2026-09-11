@@ -87,7 +87,7 @@ After collecting all answers, show a confirmation summary before generating:
 Ready to generate:
 
   Mode        Live
-  Presenter   Jane Doe, CEO, Akka
+  Presenter   Tyler Jewell, CEO, Akka
   For         NTT Data
   Project     ./samples/social-proofing-agent
   Output      ./demo-presentation.html
@@ -360,22 +360,22 @@ After the handoff completes:
 
 ## Step 5: Fetch Latest Templates
 
-The presentation templates live in the public akka-presentations repository. Clone or update it before every generation so users always get the latest slides, design, and copy.
+The presentation templates live in the public sales-presentation repository. Clone or update it before every generation so users always get the latest slides, design, and copy.
 
 ```
-REPO_URL  = https://github.com/pradeeploganathan/akka-presentations
-CACHE_DIR = ~/.akka/akka-presentations
+REPO_URL  = https://github.com/tylerjewell/sales-presentation
+CACHE_DIR = ~/.akka/sales-presentation
 ```
 
 ### 5a. Clone or pull
 
 1. If `CACHE_DIR` does not exist:
    ```bash
-   git clone https://github.com/pradeeploganathan/akka-presentations ~/.akka/akka-presentations
+   git clone https://github.com/tylerjewell/sales-presentation ~/.akka/sales-presentation
    ```
 2. If `CACHE_DIR` exists:
    ```bash
-   git -C ~/.akka/akka-presentations pull --ff-only
+   git -C ~/.akka/sales-presentation pull --ff-only
    ```
 3. If the network is unavailable or the pull fails, continue with the cached version and warn: `"Using cached templates from {date of last pull} — run again when online for latest slides."`
 
@@ -384,8 +384,8 @@ CACHE_DIR = ~/.akka/akka-presentations
 Run `build.py` from the cloned repo to assemble the full sales deck. This produces the overview presentation with the three demo insertion markers still intact (`<!-- DEMO_CSS_MARKER -->`, `<!-- DEMO_HTML_MARKER -->`, `/* DEMO_JS_MARKER */`) — ready for the demo section to be injected.
 
 ```bash
-BASE_HTML=~/.akka/akka-presentations/sales-presentation/generated/_plugin/base.html
-python3 ~/.akka/akka-presentations/sales-presentation/builder/build.py \
+BASE_HTML=~/.akka/sales-presentation/generated/_plugin/base.html
+python3 ~/.akka/sales-presentation/builder/build.py \
   --mode overview \
   --out "$BASE_HTML"
 ```
@@ -397,10 +397,10 @@ Python 3 must be available. If it is not, stop and tell the user: `"Python 3 is 
 After assembly, read these files in full before beginning substitution:
 
 ```
-~/.akka/akka-presentations/sales-presentation/generated/_plugin/base.html   — assembled sales deck with insertion markers
-~/.akka/akka-presentations/sales-presentation/slides/12-demo/slide.css      — all #demo-section scoped CSS
-~/.akka/akka-presentations/sales-presentation/slides/12-demo/slide.html     — demo section HTML with {{PLACEHOLDER}} markers
-~/.akka/akka-presentations/sales-presentation/slides/12-demo/slide.js       — tab switching, SVG diagrams, keyboard nav
+~/.akka/sales-presentation/generated/_plugin/base.html   — assembled sales deck with insertion markers
+~/.akka/sales-presentation/slides/12-demo/slide.css      — all #demo-section scoped CSS
+~/.akka/sales-presentation/slides/12-demo/slide.html     — demo section HTML with {{PLACEHOLDER}} markers
+~/.akka/sales-presentation/slides/12-demo/slide.js       — tab switching, SVG diagrams, keyboard nav
 ```
 
 ---
@@ -622,10 +622,10 @@ Write the assembled HTML with UTF-8 encoding to `OUTPUT`.
 
 ### Copy assets
 
-`build.py` already staged images, logos, and resilience alongside `base.html` in `~/.akka/akka-presentations/sales-presentation/generated/_plugin/`. Copy them into `OUT_DIR` so all relative paths in the presentation resolve correctly:
+`build.py` already staged images, logos, and resilience alongside `base.html` in `~/.akka/sales-presentation/generated/_plugin/`. Copy them into `OUT_DIR` so all relative paths in the presentation resolve correctly:
 
 ```bash
-STAGED=~/.akka/akka-presentations/sales-presentation/generated/_plugin
+STAGED=~/.akka/sales-presentation/generated/_plugin
 cp -r "$STAGED/images"     "$OUT_DIR/"
 cp -r "$STAGED/logos"      "$OUT_DIR/"
 cp -r "$STAGED/resilience" "$OUT_DIR/"

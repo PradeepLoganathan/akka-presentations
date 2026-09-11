@@ -14,6 +14,18 @@ State what happened and what it means. Nothing else. If a sentence is doing anyt
 - No hype verbs: "unlock," "supercharge," "leverage" (as a flourish), "harness" (as a flourish), "empower," "revolutionize," "seamless," "game-changer," "journey," "delve," "tapestry," "fast-paced world."
 - No em-dash used as a dramatic punchline. Em-dash is allowed only to attach a clarifying clause.
 - No adjectives standing in for numbers ("blazing-fast," "massive," "incredible"). Use the number.
+- No aspirational "together" or unity tag: not "Growing X — Together," "build the future together," "let's do this together," "X, together." It is empty warmth. State what happens, and cut "together."
+- No "X, not Y" antithesis or abstract negation for rhythm ("a partnership, not a handoff"; "we don't bet the plant, we grow it"; "the gap is not the product"). State the fact once, plainly and positively.
+- No rhythmic triads assembled for cadence ("protect the standard, keep the crew, and grow the business"). List only what carries information.
+- No aspirational abstractions ("the reputation the business runs on," "share in what it earns next," "a modern, credible front door") and no reassurance tags ("without compromising the standard," "stays exactly as it is"). Say the concrete thing.
+- No flippant or presumptuous colloquial closers ("tell me if you want in," "let's do this," "sound good?," "here's the deal"). They read as glib or condescending. End on a fact or a plain, respectful ask.
+- No stilted, bookish phrasing no one says out loud ("price is not the first of them," "not the least of which," "chief among them," "therein lies"). Read every sentence aloud; if you would not say it in conversation, rewrite it.
+- No decorative numbered markers (01 / 02 / 03) on cards, boxes, tiles, or sections that are not an actual ordered sequence. Numbering is allowed only when the order carries real meaning (a true process or ranked steps).
+- No clipped, telegraphic object-lists no one would say out loud, and never treat people or values as things you "keep," "hold," or "retain" ("I keep the standard and the crew," "we retain quality and talent"). Say what actually happens to the work and to the people.
+- Don't tack a benefit, payoff, reassurance, or invitation onto the end of a statement or paragraph ("...so you win too," "I'd rather you tell me where I'm wrong now than later," "and that's how we all succeed"). State the point and stop. The last sentence has to be content, not a closer.
+- Don't editorialize or over-emphasize a point ("This is the big one," "This is key," "what really matters is," "make no mistake"). State it plainly and move on; emphasis comes from order or a number, not narration.
+- No empty intensifiers used for emphasis: "real" ("a real website," "a real stake," "real money"), "actually," "truly," "genuine." Name the thing plainly.
+- No "the shape of X" and no "X-shaped" as a descriptor ("the shape of the obligations," "the shape of the problem," "the shape of the claim," "an LLM-shaped task"). It is AI speak; no one says it out loud. Name the property you mean — the size, the structure, the split, the category — or state the thing itself.
 
 **Required instead:** subject–verb–fact. "Throughput rose from 1,600 to 12,000 orders per minute." Lead every paragraph with the fact; explain after. If you would not say it to a skeptical engineer across a table, do not write it.
 
@@ -24,9 +36,12 @@ The test: read any sentence and ask "is this a fact or a flourish?" Flourishes g
 - No hedges that signal a number isn't real: not "an estimated 60% lower," just "60% lower." Invented figures (allowed — see rule 6) are stated cleanly as fact, with no tell that they were invented.
 - A customer's *own* forward-looking estimate is fine as narrative ("a four-to-six-month plan," "the industry loses an estimated $7B a year") — that is the customer's number, not a disclaimer about ours.
 
-## 2. Never reference Akka libraries or runtime internals
+## 2. Runtime internals
 
-- Never name or imply the open-source Akka actor library / JVM toolkit, "actors," "actor model," garbage collection, JVM heap sizes, or a specific competing framework being replaced (e.g. Spring Boot).
+- Actors and actor-based concurrency are allowed. That restriction was lifted 2026-08-02,
+  matching the same removal from the HubSpot content rules on 2026-07-27.
+- Still out: garbage collection, JVM heap sizes, and naming a specific competing framework
+  being replaced (e.g. Spring Boot).
 - Speak only at the umbrella level: the **Akka Agentic AI Platform** or **Akka Specify**.
 - Keep customer-visible outcomes (hardware halved, TCO cut in half, latency, throughput). Drop the implementation mechanism that reveals the library era.
 - Naming the customer's *former* vendor (Oracle, etc.) is fine — that is their incumbent, not an Akka library.

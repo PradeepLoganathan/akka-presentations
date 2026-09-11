@@ -1,0 +1,83 @@
+<div id="ts4-wrapper">
+  <div id="ts4-sticky">
+    <div class="ts4-head">
+      <div class="ts4-eyebrow" data-ts4="0">Data sovereignty</div>
+      <div class="ts4-headline" data-ts4="0">Build intelligence from <span class="accent">your own data</span>.</div>
+      <div class="ts4-sub" data-ts4="0">Akka tunes an open-weight base (4&ndash;12B) with reinforcement learning against your interaction data, using your evaluations as the grader. Training runs on GPUs in your own cloud account, in-VPC, sovereign, and air-gapped where required, or with Fireworks.ai. The result is a specialized model you own, a ~50MB adapter that keeps improving as your traffic grows.</div>
+    </div>
+
+    <div class="ts4-diagram" data-ts4="1">
+      <svg viewBox="0 0 1100 300" aria-label="Candidate SLM shadows live traffic in staging; the gate promotes only when quality holds and tokens drop">
+        <rect x="20" y="130" width="130" height="40" class="ts4-nd"/>
+        <text x="85" y="154" text-anchor="middle" class="ts4-nl">live traffic</text>
+
+        <line x1="150" y1="143" x2="300" y2="90" class="ts4-el"/>
+        <line x1="150" y1="157" x2="300" y2="232" class="ts4-el-dash"/>
+
+        <rect x="300" y="58" width="210" height="64" class="ts4-nd"/>
+        <text x="405" y="79" text-anchor="middle" class="ts4-nl">Incumbent</text>
+        <text x="405" y="95" text-anchor="middle" class="ts4-nls">frontier API</text>
+        <text x="405" y="112" text-anchor="middle" class="ts4-nls">quality 0.87 &middot; 100% tokens</text>
+
+        <rect x="300" y="200" width="210" height="64" class="ts4-ndy"/>
+        <text x="405" y="221" text-anchor="middle" class="ts4-nl ts4-nl-y">Candidate</text>
+        <text x="405" y="237" text-anchor="middle" class="ts4-nls">your SLM</text>
+        <text x="405" y="254" text-anchor="middle" class="ts4-nls ts4-nls-y">quality 0.89 &middot; 21% tokens</text>
+
+        <line x1="510" y1="90" x2="740" y2="140" class="ts4-el"/>
+        <line x1="510" y1="232" x2="740" y2="180" class="ts4-el"/>
+
+        <rect x="740" y="116" width="180" height="88" class="ts4-ndy"/>
+        <text x="830" y="141" text-anchor="middle" class="ts4-nl ts4-nl-y">GATE</text>
+        <text x="830" y="161" text-anchor="middle" class="ts4-nls ts4-nls-w">quality &ge; baseline &nbsp;&#10003;</text>
+        <text x="830" y="177" text-anchor="middle" class="ts4-nls ts4-nls-w">token drop &ge; target &nbsp;&#10003;</text>
+
+        <line x1="920" y1="160" x2="958" y2="160" class="ts4-el"/>
+        <polygon points="966,160 958,155 958,165" fill="#F5C518"/>
+        <rect x="966" y="130" width="120" height="60" class="ts4-nd"/>
+        <text x="1026" y="155" text-anchor="middle" class="ts4-nl">Promote</text>
+        <text x="1026" y="171" text-anchor="middle" class="ts4-nls">canary &rarr; fleet</text>
+
+        <line x1="830" y1="204" x2="830" y2="240" class="ts4-el-dash"/>
+        <text x="830" y="258" text-anchor="middle" class="ts4-nls ts4-dimtext">Do not promote if no improvement</text>
+      </svg>
+      <!-- Mobile stacked variant of the SVG above. The two carry the same copy —
+           keep them in sync when either is edited. -->
+      <div class="ts4-m">
+        <div class="ts4-m-node">
+          <div class="ts4-m-nl">live traffic</div>
+        </div>
+        <div class="ts4-m-arrow"></div>
+        <div class="ts4-m-node">
+          <div class="ts4-m-nl">Incumbent</div>
+          <div class="ts4-m-nls">frontier API</div>
+          <div class="ts4-m-nls">quality 0.87 &middot; 100% tokens</div>
+        </div>
+        <div class="ts4-m-node ts4-m-y">
+          <div class="ts4-m-nl">Candidate</div>
+          <div class="ts4-m-nls">your SLM</div>
+          <div class="ts4-m-nls ts4-m-nls-y">quality 0.89 &middot; 21% tokens</div>
+        </div>
+        <div class="ts4-m-arrow"></div>
+        <div class="ts4-m-node ts4-m-y">
+          <div class="ts4-m-nl">GATE</div>
+          <div class="ts4-m-nls ts4-m-nls-w">quality &ge; baseline &nbsp;&#10003;</div>
+          <div class="ts4-m-nls ts4-m-nls-w">token drop &ge; target &nbsp;&#10003;</div>
+        </div>
+        <div class="ts4-m-arrow"></div>
+        <div class="ts4-m-node">
+          <div class="ts4-m-nl">Promote</div>
+          <div class="ts4-m-nls">canary &rarr; fleet</div>
+        </div>
+        <div class="ts4-m-note">Do not promote if no improvement</div>
+      </div>
+    </div>
+
+    <div class="ts4-benchmark" data-ts4="2">Every promotion comes with a before-and-after benchmark, measured by your own evaluations on your own traffic and saved to the audit record.</div>
+
+    <div class="ts4-points" data-ts4="2">
+      <div class="ts4-point">The loop keeps grading after a model goes live. When your traffic shifts or an upstream model changes, the scores catch it first, retraining starts on its own, and a fresh candidate goes back through staging. Quality stays <span class="ts4-em">protected</span>: if a candidate ever slips, Akka returns to the proven model right away.</div>
+      <div class="ts4-point">The whole loop runs inside your <span class="ts4-em">Improvement Policy</span>: the goals it works toward, how far it may tune, and the parts you keep off-limits. Every decision it makes is written to the interaction log.</div>
+    </div>
+  </div>
+</div>

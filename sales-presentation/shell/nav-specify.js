@@ -1,14 +1,15 @@
 const views = [
-    'title','hero-wrapper','stax-wrapper','spwhat-wrapper','spec-wrapper',
-    's5-wrapper','s6-wrapper','s7-answer-frame','s13-wrapper',
-    'platform-pattern-wrapper','pkg-wrapper','cust-wrapper','closing'
+    'title','spwhat-wrapper','spec-wrapper',
+    's5-wrapper','platform-pattern-wrapper','stax-wrapper',
+    'pkg-wrapper','family','closing'
   ].map(function(id){ return document.getElementById(id); }).filter(Boolean);
 
   function docTop(el){
     return el.getBoundingClientRect().top + (window.scrollY || window.pageYOffset);
   }
+  var HDR = 78;
   function currentIndex() {
-    var y = (window.scrollY || window.pageYOffset) + 4;
+    var y = (window.scrollY || window.pageYOffset) + HDR + 4;
     var best = 0;
     for (var i = 0; i < views.length; i++) {
       if (docTop(views[i]) <= y) best = i;
@@ -17,7 +18,7 @@ const views = [
   }
   function goTo(i) {
     if (i < 0 || i >= views.length) return;
-    window.scrollTo({ top: docTop(views[i]), behavior: 'smooth' });
+    window.scrollTo({ top: Math.max(0, docTop(views[i]) - HDR), behavior: 'smooth' });
   }
   function navNext() { goTo(currentIndex() + 1); }
   function navPrev() { goTo(currentIndex() - 1); }
@@ -38,4 +39,51 @@ const views = [
       handleNavKey(e.data.key);
     }
   });
+})();
+
+/* ── Specify deck motion — behaviour only; content and positions unchanged.
+   Draws the solid architecture connector lines as the weeks slide reveals.
+   The deck is otherwise word-based, and the spec-flow draws and pattern-rule
+   bars already self-animate via their own CSS reveals, so they are left alone. ── */
+(function(){
+  function drawLines(root, sel){
+    var i = 0;
+    root.querySelectorAll(sel).forEach(function(ln){
+      var len;
+      try { len = ln.getTotalLength(); } catch (e) { return; }
+      if (!len) return;
+      ln.style.transition = 'none';
+      ln.style.strokeDasharray = len;
+      ln.style.strokeDashoffset = len;
+      ln.getBoundingClientRect();
+      ln.style.transition = 'stroke-dashoffset .6s ease ' + (i * 0.08).toFixed(2) + 's';
+      ln.style.strokeDashoffset = '0';
+      i++;
+    });
+  }
+
+  var CFG = [
+    { id: 's5-wrapper', watch: '#s5Arch', thr: 0.2, draw: '#s5Arch line.el' }
+  ];
+
+  function init(){
+    CFG.forEach(function(cfg){
+      var root = document.getElementById(cfg.id);
+      if (!root) return;
+      var fired = false;
+      var watch = (cfg.watch && root.querySelector(cfg.watch)) || root;
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(e){
+          if (e.isIntersecting && !fired){
+            fired = true;
+            if (cfg.draw) drawLines(root, cfg.draw);
+            io.disconnect();
+          }
+        });
+      }, { threshold: cfg.thr || 0.2 });
+      io.observe(watch);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

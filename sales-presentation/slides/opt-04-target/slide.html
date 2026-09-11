@@ -1,0 +1,87 @@
+<div id="ts3-wrapper">
+  <div id="ts3-sticky">
+    <div class="ts3-head">
+      <div class="ts3-eyebrow" data-ts3="0">Targeting</div>
+      <div class="ts3-headline" data-ts3="0">Find the work worth <span class="accent">specializing</span>.</div>
+      <div class="ts3-sub" data-ts3="0">The targeting engine continuously scores every agent on task narrowness, traffic volume, outcome verifiability, and token spend, producing a ranked plan of where a specialized model pays off.</div>
+    </div>
+
+    <div class="ts3-table-wrap">
+    <table class="ts3-table" data-ts3="1">
+      <thead>
+        <tr>
+          <th>Agent</th>
+          <th>Volume / mo</th>
+          <th>Task shape</th>
+          <th>Verifiable</th>
+          <th>Spend / mo</th>
+          <th>SLM fit</th>
+          <th>Projected savings</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="ts3-agent">claims-extractor</td>
+          <td class="ts3-mono">4.1M</td>
+          <td>narrow / repeat</td>
+          <td class="ts3-check">&#10003; schema</td>
+          <td class="ts3-mono">$58K</td>
+          <td class="ts3-fit">0.94</td>
+          <td class="ts3-proj">&minus;$46K/mo</td>
+        </tr>
+        <tr>
+          <td class="ts3-agent">support-summarizer</td>
+          <td class="ts3-mono">2.7M</td>
+          <td>narrow / repeat</td>
+          <td class="ts3-check">&#10003; judge</td>
+          <td class="ts3-mono">$34K</td>
+          <td class="ts3-fit">0.91</td>
+          <td class="ts3-proj">&minus;$25K/mo</td>
+        </tr>
+        <tr>
+          <td class="ts3-agent">sql-assistant</td>
+          <td class="ts3-mono">0.9M</td>
+          <td>narrow</td>
+          <td class="ts3-check">&#10003; executes</td>
+          <td class="ts3-mono">$22K</td>
+          <td class="ts3-fit">0.88</td>
+          <td class="ts3-proj">&minus;$18K/mo</td>
+        </tr>
+        <tr class="ts3-dim">
+          <td class="ts3-agent">research-planner</td>
+          <td class="ts3-mono">0.1M</td>
+          <td>open-ended</td>
+          <td>&#10007;</td>
+          <td class="ts3-mono">$12K</td>
+          <td class="ts3-mono">0.31</td>
+          <td class="ts3-keep">keep frontier</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="6" class="ts3-foot-label">Projected fleet savings</td>
+          <td class="ts3-foot-val">&minus;$89K/mo</td>
+        </tr>
+      </tfoot>
+    </table>
+    </div>
+    <div class="ts3-grade" data-ts3="2">
+      <div class="ts3-grade-copy">
+        <div class="ts3-grade-title">Evaluations run continuously inside Akka&rsquo;s platform</div>
+        <div class="ts3-grade-body">Akka grades the traffic from your agents continuously, whether they run on Akka or from a harness like Copilot or Claude Code. Grading is deterministic for structured prompts, like SQL queries or JSON validation, or an LLM judge for scoring unstructured prompts.</div>
+      </div>
+      <div class="ts3-uses">
+        <table class="ts3-uses-table">
+          <thead>
+            <tr><th colspan="2">Where scores are used</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="ts3-use-name">governance</td><td class="ts3-use-desc">the audit trail</td></tr>
+            <tr><td class="ts3-use-name">training</td><td class="ts3-use-desc">the reward signal</td></tr>
+            <tr><td class="ts3-use-name">promotion</td><td class="ts3-use-desc">the promotion decision</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

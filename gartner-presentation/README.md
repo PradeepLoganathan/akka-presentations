@@ -12,10 +12,10 @@ cd sales-presentation
 python3 builder/build.py
 
 # Build a personalized deck for a specific presenter
-python3 builder/build.py --presenter <name>
+python3 builder/build.py --presenter tyler
 
 # Build shareable (offline screenshots) variant
-python3 builder/build.py --mode shareable --presenter <name>
+python3 builder/build.py --mode shareable --presenter tyler
 
 # Output is always: generated/<mode>/index.html
 ```
@@ -49,7 +49,7 @@ sales-presentation/
 │   └── logos/           # Customer and partner logos
 │
 ├── presenters/
-│   └── <name>.json      # Presenter name, title, email, LinkedIn URL
+│   └── tyler.json       # Tyler's name, title, LinkedIn URL
 │
 ├── demos/
 │   ├── _plugin/         # /akka:demo Claude skill

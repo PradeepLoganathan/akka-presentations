@@ -350,8 +350,8 @@ When rendering mermaid diagrams to HTML, follow these rules:
 Templates are not bundled with the plugin install. They live in a public GitHub repo so every `/akka:demo` invocation gets the latest slide content, copy, and design.
 
 ```
-Repo:      https://github.com/pradeeploganathan/akka-presentations
-Cache:     ~/.akka/akka-presentations/
+Repo:      https://github.com/tylerjewell/sales-presentation
+Cache:     ~/.akka/sales-presentation/
 ```
 
 On every run the plugin does:

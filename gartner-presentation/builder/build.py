@@ -5,7 +5,7 @@ Assembles the Akka sales presentation from slide files.
 Usage:
   python3 builder/build.py                         # all slides, overview mode
   python3 builder/build.py --mode shareable        # filter by mode
-  python3 builder/build.py --presenter <name>      # personalise with presenter data
+  python3 builder/build.py --presenter tyler       # personalise with presenter data
   python3 builder/build.py --out myfile.html       # custom output path
 
 Output: generated/<mode>/index.html  (default)
@@ -123,7 +123,7 @@ parser.add_argument('--mode', default='overview',
     choices=['overview', 'shareable', 'live', 'hands-on'],
     help='Presentation mode (default: overview)')
 parser.add_argument('--presenter', default=None,
-    help='Presenter JSON file stem in presenters/')
+    help='Presenter JSON file stem in presenters/ (e.g. "tyler")')
 parser.add_argument('--out', default=None,
     help='Output file path (default: generated/<mode>/index.html)')
 args = parser.parse_args()

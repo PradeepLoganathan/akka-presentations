@@ -350,23 +350,23 @@ When rendering mermaid diagrams to HTML, follow these rules:
 Templates are not bundled with the plugin install. They live in a public GitHub repo so every `/akka:demo` invocation gets the latest slide content, copy, and design.
 
 ```
-Repo:      https://github.com/pradeeploganathan/akka-presentations
-Cache:     ~/.akka/akka-presentations/
+Repo:      https://github.com/tylerjewell/sales-presentation
+Cache:     ~/.akka/sales-presentation/
 ```
 
 On every run the plugin does:
 1. `git clone` the repo if not already cached, or `git pull --ff-only` to update
-2. Run `python3 CACHE_DIR/builder/build.py --mode overview` to assemble the current base deck into `~/.akka/akka-presentations/sales-presentation/generated/_plugin/base.html`
+2. Run `python3 CACHE_DIR/builder/build.py --mode overview` to assemble the current base deck into `~/.akka/sales-presentation/generated/_plugin/base.html`
 3. Python 3 is required — if unavailable the plugin stops with an install prompt
 
 No template files are committed to the plugin. The plugin directory contains only `demo.md` and `SPEC.md`.
 
 **Template file paths (post-clone + build):**
 ```
-~/.akka/akka-presentations/sales-presentation/generated/_plugin/base.html   — assembled sales deck (markers intact)
-~/.akka/akka-presentations/sales-presentation/slides/12-demo/slide.css      — demo section CSS
-~/.akka/akka-presentations/sales-presentation/slides/12-demo/slide.html     — demo HTML with {{PLACEHOLDER}} markers
-~/.akka/akka-presentations/sales-presentation/slides/12-demo/slide.js       — tab switching, SVG diagrams, keyboard nav
+~/.akka/sales-presentation/generated/_plugin/base.html   — assembled sales deck (markers intact)
+~/.akka/sales-presentation/slides/12-demo/slide.css      — demo section CSS
+~/.akka/sales-presentation/slides/12-demo/slide.html     — demo HTML with {{PLACEHOLDER}} markers
+~/.akka/sales-presentation/slides/12-demo/slide.js       — tab switching, SVG diagrams, keyboard nav
 ```
 
 ## Output Size Expectations

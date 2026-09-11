@@ -12,6 +12,7 @@ Extracts:
   - slides/XX-name/meta.json  : Metadata (nav_id, spacers, scroll heights, images)
   - builder/slide-registry.json
   - builder/image-registry.json
+  - presenters/tyler.json
 
 Usage:
   python3 builder/migrate.py                          # from base.html (approved)
@@ -465,7 +466,19 @@ write_json(os.path.join(BUILDER, 'image-registry.json'), all_images)
 print(f'Written image-registry.json ({len(all_images)} images)')
 
 # ─────────────────────────────────────────────────────────────────
-# 8. .gitignore
+# 8. Presenter config
+# ─────────────────────────────────────────────────────────────────
+tyler = {
+    'name':     'Tyler Jewell',
+    'title':    'CEO, Akka',
+    'linkedin': 'https://www.linkedin.com/in/tylerjewell/',
+    'slug':     'tyler'
+}
+write_json(os.path.join(ROOT, 'presenters', 'tyler.json'), tyler)
+print('Written presenters/tyler.json')
+
+# ─────────────────────────────────────────────────────────────────
+# 9. .gitignore
 # ─────────────────────────────────────────────────────────────────
 gitignore = "generated/\n__pycache__/\n*.pyc\n"
 write(os.path.join(ROOT, '.gitignore'), gitignore)

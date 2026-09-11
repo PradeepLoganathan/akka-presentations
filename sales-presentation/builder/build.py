@@ -5,7 +5,7 @@ Assembles the Akka sales presentation from slide files.
 Usage:
   python3 builder/build.py                         # all slides, overview mode
   python3 builder/build.py --mode shareable        # filter by mode
-  python3 builder/build.py --presenter <name>      # personalise with presenter data
+  python3 builder/build.py --presenter tyler       # personalise with presenter data
   python3 builder/build.py --out myfile.html       # custom output path
 
 Output: generated/<mode>/index.html  (default)
@@ -15,9 +15,13 @@ import json, os, sys, argparse, re, shutil, zipfile
 from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from inline_external import process as inline_external
+from hubspot import to_hubspot_fragment
 
 BASE    = os.path.dirname(os.path.abspath(__file__))
 ROOT    = os.path.dirname(BASE)
+
+sys.path.insert(0, os.path.join(os.path.dirname(ROOT), '_build'))
+import corpus_counts
 SLIDES  = os.path.join(ROOT, 'slides')
 SHELL   = os.path.join(ROOT, 'shell')
 GEN     = os.path.join(ROOT, 'generated')
@@ -45,13 +49,17 @@ parser.add_argument('--mode', default='overview',
     choices=['overview', 'shareable', 'live', 'hands-on'],
     help='Presentation mode (default: overview)')
 parser.add_argument('--presenter', default=None,
-    help='Presenter JSON file stem in presenters/')
+    help='Presenter JSON file stem in presenters/ (e.g. "tyler")')
 parser.add_argument('--out', default=None,
     help='Output file path (default: generated/<mode>/index.html)')
 parser.add_argument('--registry', default='slide-registry.json',
     help='Registry JSON filename in builder/ (default: slide-registry.json)')
 parser.add_argument('--nav', default='nav.js',
     help='Nav JS filename in shell/ (default: nav.js)')
+parser.add_argument('--hubspot-image-base', default='https://akka.io/hubfs/akka-platform-intro/',
+    help='Absolute base URL that relative images/ paths map to in the HubSpot fragment')
+parser.add_argument('--no-zip', action='store_true',
+    help='Skip building the shareable .zip (used by the every-commit build)')
 args = parser.parse_args()
 
 out_path = args.out or os.path.join(GEN, args.mode, 'index.html')
@@ -313,7 +321,31 @@ result = result.replace('{{SLIDES_HTML}}', slides_html_combined)
 result = result.replace('{{SLIDES_JS}}',   '\n\n'.join(slides_js_parts))
 result = result.replace('{{NAV_JS}}',      nav_js)
 result = result.replace('{{KIOSK_JS}}',    kiosk_js)
-result = result.replace('{{PAGE_TITLE}}',  registry.get('title', 'Reliable AI for every industry — Akka'))
+result = result.replace('{{PAGE_TITLE}}',  registry.get('title', 'Scale AI, Efficiently — Akka'))
+
+# ── Corpus claims ─────────────────────────────────────────────────────────────
+# Regulation/control counts are read live from the corpus at build time, never
+# hand-maintained. An unresolved token fails the build rather than shipping a
+# stale or invented number.
+
+corpus_values = corpus_counts.values()
+
+def apply_corpus(text):
+    for name, value in corpus_values.items():
+        text = text.replace('{{CORPUS_%s}}' % name.upper().replace('-', '_'), value)
+    return text
+
+def assert_no_corpus_tokens(text, where):
+    leftover = sorted(set(re.findall(r'\{\{CORPUS_[A-Z_]+\}\}', text)))
+    if leftover:
+        sys.exit(f'Unresolved corpus token(s) in {where}: {", ".join(leftover)}\n'
+                 f'Known claims: {", ".join(sorted(corpus_values))}')
+
+result = apply_corpus(result)
+assert_no_corpus_tokens(result, 'deck HTML')
+
+# Shared family slide: highlight the product whose deck this is.
+result = result.replace('{{ACTIVE_PRODUCT}}', registry.get('product', ''))
 
 # Inject CDN scripts from external inlines just before </head>
 if head_script_tags:
@@ -324,8 +356,14 @@ if head_script_tags:
 
 write(out_path, result)
 
-# Copy assets alongside HTML so relative paths work when opening in a browser
+# HubSpot import fragment alongside the GitHub Pages page (see hubspot.py)
 out_dir = os.path.dirname(out_path)
+hubspot_path = os.path.join(out_dir, 'hubspot.html')
+write(hubspot_path, to_hubspot_fragment(
+    result, base_dir=out_dir, image_base=args.hubspot_image_base,
+    label=registry.get('title', args.mode)))
+
+# Copy assets alongside HTML so relative paths work when opening in a browser
 assets_src = os.path.join(ROOT, 'assets')
 
 images_dst = os.path.join(out_dir, 'images')
@@ -357,29 +395,44 @@ if os.path.exists(governance_src):
         shutil.rmtree(governance_dst)
     shutil.copytree(governance_src, governance_dst)
 
+    # Copied assets bypass the substitution above, so resolve their tokens here.
+    for gov_root, _, gov_files in os.walk(governance_dst):
+        for fname in gov_files:
+            if not fname.endswith(('.html', '.js')):
+                continue
+            fpath = os.path.join(gov_root, fname)
+            text = read(fpath)
+            if '{{CORPUS_' not in text:
+                continue
+            text = apply_corpus(text)
+            assert_no_corpus_tokens(text, os.path.relpath(fpath, ROOT))
+            write(fpath, text)
+
 size_kb = os.path.getsize(out_path) // 1024
 
 # ── Zip output dir ────────────────────────────────────────────────────────────
 # Place zip at generated/ root with a descriptive name so it's easy to share.
 
-zip_name = f'akka-presentation-{args.mode}.zip'
-if args.presenter:
-    zip_name = f'akka-presentation-{args.mode}-{args.presenter}.zip'
-zip_path = os.path.join(GEN, zip_name)
+zip_path = None
+if not args.no_zip:
+    zip_name = f'akka-presentation-{args.mode}.zip'
+    if args.presenter:
+        zip_name = f'akka-presentation-{args.mode}-{args.presenter}.zip'
+    zip_path = os.path.join(GEN, zip_name)
 
-with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
-    for root, _, files in os.walk(out_dir):
-        for fname in files:
-            if fname.endswith('.zip'):
-                continue
-            fpath = os.path.join(root, fname)
-            zf.write(fpath, os.path.relpath(fpath, out_dir))
-
-zip_kb = os.path.getsize(zip_path) // 1024
+    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for root, _, files in os.walk(out_dir):
+            for fname in files:
+                if fname.endswith('.zip'):
+                    continue
+                fpath = os.path.join(root, fname)
+                zf.write(fpath, os.path.relpath(fpath, out_dir))
 
 print(f'Mode:      {args.mode}')
 print(f'Slides:    {included} included, {skipped} skipped')
 if presenter:
     print(f'Presenter: {args.presenter}')
 print(f'Output:    {out_path}  ({size_kb} KB)')
-print(f'Zip:       {zip_path}  ({zip_kb} KB)')
+print(f'HubSpot:   {hubspot_path}  ({os.path.getsize(hubspot_path)//1024} KB)')
+if zip_path:
+    print(f'Zip:       {zip_path}  ({os.path.getsize(zip_path)//1024} KB)')
