@@ -1,0 +1,48 @@
+<section id="ie-what-is-evaluator">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">What an evaluator is</div>
+    <h1 class="ie-headline">A typed observation. <span class="accent">Two kinds.</span> One evidence trail.</h1>
+    <div class="ie-sub">In the Akka platform, an evaluator is a typed observation that scores an agent artifact (prompt, tool result, model response, decision, HITL action) against criteria written before the run. Two kinds cover the full output surface: deterministic for structured output, LLM-as-judge for open text. Both write their verdict onto the same interaction record the agent already produced.</div>
+  </div>
+
+  <div class="we-grid">
+    <div class="we-card we-det reveal d1">
+      <div class="we-head">
+        <div class="we-tag">DETERMINISTIC EVALUATOR</div>
+        <div class="we-when">Rules, code, schemas</div>
+      </div>
+      <div class="we-title">Same output. Same verdict. Every time.</div>
+      <ul>
+        <li><strong>Schema validation</strong>: JSON matches the agreed shape</li>
+        <li><strong>SQL safety</strong>: query is read-only, within allowed tables</li>
+        <li><strong>Regex &amp; value range</strong>: identifiers match, amounts in band</li>
+        <li><strong>Tool-call policy</strong>: only the allowed tools were called, in the allowed order</li>
+        <li><strong>PII scan</strong>: no un-masked identifiers leave the perimeter</li>
+      </ul>
+      <div class="we-use"><span class="we-use-chip">BEST FOR</span>Structured output, policy enforcement, contract checks</div>
+    </div>
+
+    <div class="we-card we-judge reveal d2">
+      <div class="we-head">
+        <div class="we-tag">LLM-AS-JUDGE EVALUATOR</div>
+        <div class="we-when">A second model, pre-written criteria</div>
+      </div>
+      <div class="we-title">Reads the response. Scores it against written criteria.</div>
+      <ul>
+        <li><strong>Groundedness</strong>: is this answer actually supported by the context given?</li>
+        <li><strong>Factual consistency</strong>: do the claims agree with the source documents?</li>
+        <li><strong>Rationale quality</strong>: does the reasoning logically support the conclusion?</li>
+        <li><strong>Refusal fit</strong>: did the agent refuse something it should have accepted (or vice versa)?</li>
+        <li><strong>Tone &amp; scope</strong>: did the response stay within the intended domain?</li>
+      </ul>
+      <div class="we-use"><span class="we-use-chip">BEST FOR</span>Open-ended text: memos, summaries, chat replies, recommendations</div>
+    </div>
+  </div>
+
+  <div class="we-bridge reveal d3">
+    <span class="we-bridge-mark">&rarr;</span>
+    <strong>The judge is calibrated against a reference set graded by people</strong> before it ever grades anything that gates a decision. A judge you cannot calibrate is a judge you cannot trust.
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>What an evaluator is</span></div>
+</section>

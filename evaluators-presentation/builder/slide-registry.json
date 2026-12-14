@@ -1,0 +1,17 @@
+{
+  "title": "Evaluators in the Akka platform",
+  "slides": [
+    {"id": "00-title",                   "folder": "slides/00-title"},
+    {"id": "00b-integrated-platform",    "folder": "slides/00b-integrated-platform"},
+    {"id": "01-problem",                 "folder": "slides/01-problem"},
+    {"id": "02-what-is-evaluator",       "folder": "slides/02-what-is-evaluator"},
+    {"id": "03-where-they-run",          "folder": "slides/03-where-they-run"},
+    {"id": "04-observation-types",       "folder": "slides/04-observation-types"},
+    {"id": "05-hallucination-deep-dive", "folder": "slides/05-hallucination-deep-dive"},
+    {"id": "06-evalmatrix",              "folder": "slides/06-evalmatrix"},
+    {"id": "07-evidence-chain",          "folder": "slides/07-evidence-chain"},
+    {"id": "08-evalkit-shape",           "folder": "slides/08-evalkit-shape"},
+    {"id": "09-white-box-deployment",    "folder": "slides/09-white-box-deployment"},
+    {"id": "10-discovery-close",         "folder": "slides/10-discovery-close"}
+  ]
+}

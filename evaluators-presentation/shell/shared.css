@@ -1,0 +1,204 @@
+/* ═══════════════════════════════════════════════
+   SHARED — variables, resets, fonts, keyframes, deck utilities
+   Same signature as the ADAM deck (Architectural Editorial),
+   extended with diagram primitives for a visual-first strategy deck.
+═══════════════════════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --gold:               #E6C575;
+  --gold-light:         #F3DB9A;
+  --gold-dim:           rgba(230, 197, 117, 0.10);
+  --gold-border:        rgba(230, 197, 117, 0.32);
+  --yellow:             var(--gold);
+
+  --crimson:            #F87171;
+  --crimson-dim:        rgba(248, 113, 113, 0.10);
+  --crimson-border:     rgba(248, 113, 113, 0.28);
+  --emerald:            #34D399;
+  --emerald-dim:        rgba(52, 211, 153, 0.10);
+  --emerald-border:     rgba(52, 211, 153, 0.28);
+  --sky:                #7DD3FC;
+  --sky-dim:            rgba(125, 211, 252, 0.10);
+  --sky-border:         rgba(125, 211, 252, 0.28);
+  --violet:             #C4B5FD;
+  --violet-dim:         rgba(196, 181, 253, 0.10);
+  --violet-border:      rgba(196, 181, 253, 0.28);
+
+  --black:              #08090C;
+  --dark:               #0E1016;
+  --surface-1:          rgba(255, 255, 255, 0.024);
+  --surface-2:          rgba(255, 255, 255, 0.048);
+  --surface-border:     rgba(255, 255, 255, 0.07);
+  --surface-border-top: rgba(255, 255, 255, 0.15);
+
+  --white:              #FFFFFF;
+  --slate-1:            #F8FAFC;
+  --slate-2:            #94A3B8;
+  --slate-3:            #64748B;
+  --gray:               #475569;
+
+  --font-serif:         'Newsreader', Garamond, Georgia, serif;
+  --font-sans:          'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:          'JetBrains Mono', SFMono-Regular, Menlo, monospace;
+
+  --pad-8:  8vw;
+  --pad-6:  6vw;
+  --pad-10: 10vw;
+  --pad-3:  3vw;
+}
+@media (min-width: 1537px) {
+  :root { --pad-8: 123px; --pad-6: 92px; --pad-10: 154px; --pad-3: 46px; }
+}
+html { scroll-behavior: auto; background: var(--black); }
+body {
+  font-family: var(--font-sans);
+  background: var(--black);
+  color: var(--white);
+  overflow-x: hidden;
+  max-width: 1536px;
+  margin: 0 auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes fadeUp  { to { opacity:1; transform:translateY(0); } }
+@keyframes bounceDown {
+  0%,100% { transform:rotate(45deg) translate(0,0); }
+  50%     { transform:rotate(45deg) translate(4px,4px); }
+}
+@keyframes pulseRing {
+  0%   { transform: scale(1);   opacity: .55; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes dashFlow { to { stroke-dashoffset: -24; } }
+
+/* ── Slide frame ─────────────────────────────── */
+.plat-slide {
+  min-height: 100vh;
+  padding: var(--pad-6) var(--pad-8) calc(var(--pad-6) + 24px);
+  background: radial-gradient(130% 100% at 50% 0%, #11141E 0%, #08090C 65%, #050608 100%);
+  color: var(--white);
+  display: flex; flex-direction: column; justify-content: center;
+  position: relative;
+  border-top: 1px solid rgba(255,255,255,0.03);
+}
+.plat-slide-num {
+  /* Per-slide counter injected by nav.js. Absolutely positioned INSIDE each
+     slide (not fixed to the viewport) so each slide shows its own counter;
+     centered horizontally so it never collides with the footer's left/right
+     spans at bottom: 24px. */
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px;
+  z-index: 5;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em;
+  color: var(--slate-3);
+  background: rgba(8, 9, 12, 0.78);
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  padding: 4px 10px 3px;
+  pointer-events: none;
+}
+.plat-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px; letter-spacing: 0.22em; color: var(--gold);
+  text-transform: uppercase; font-weight: 600; margin-bottom: 20px;
+  display: inline-flex; align-items: center; gap: 12px;
+}
+.plat-eyebrow::before {
+  content: ''; display: inline-block; width: 14px; height: 1px;
+  background: var(--gold); opacity: 0.7;
+}
+.plat-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 4.1vw, 58px); font-weight: 400;
+  line-height: 1.1; letter-spacing: -0.015em; color: var(--white);
+  max-width: 1150px; margin-bottom: 18px;
+}
+.plat-headline .accent, .plat-accent { color: var(--gold); font-style: italic; font-weight: 400; }
+.plat-sub {
+  font-size: clamp(15px, 1.25vw, 18px); color: var(--slate-2);
+  max-width: 860px; line-height: 1.6; margin-bottom: 34px;
+}
+.plat-sub strong { color: var(--slate-1); font-weight: 600; }
+.plat-footer-note {
+  position: absolute; bottom: 24px; left: var(--pad-8); right: calc(var(--pad-8) + 70px);
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--slate-3); letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  padding-top: 12px;
+}
+.plat-footer-note .hl { color: var(--gold); }
+
+/* ── Card with architectural corner brackets ── */
+.plat-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,0.026) 0%, rgba(255,255,255,0.006) 100%);
+  border: 1px solid var(--surface-border);
+  border-radius: 2px; padding: 18px 20px;
+  --bracket: rgba(255,255,255,0.25);
+}
+.plat-card::before, .plat-card::after {
+  content: ""; position: absolute; width: 8px; height: 8px; pointer-events: none;
+}
+.plat-card::before { top: -1px; left: -1px; border-top: 2px solid var(--bracket); border-left: 2px solid var(--bracket); }
+.plat-card::after  { bottom: -1px; right: -1px; border-bottom: 2px solid var(--bracket); border-right: 2px solid var(--bracket); }
+.plat-card--gold    { --bracket: var(--gold);    border-color: rgba(230,197,117,0.18); background: linear-gradient(180deg, rgba(230,197,117,0.06) 0%, rgba(230,197,117,0.01) 100%); }
+.plat-card--emerald { --bracket: var(--emerald); }
+.plat-card--crimson { --bracket: var(--crimson); }
+.plat-card--sky     { --bracket: var(--sky); }
+.plat-card--violet  { --bracket: var(--violet); }
+
+.plat-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px rgba(230,197,117,.8); flex-shrink: 0; }
+
+.plat-label {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .18em;
+  text-transform: uppercase; font-weight: 600; color: var(--slate-3);
+}
+
+/* ── Reveal-on-scroll (nav.js adds .in-view to the slide) ── */
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
+.in-view .reveal { opacity: 1; transform: none; }
+.in-view .reveal.d1 { transition-delay: .10s; }
+.in-view .reveal.d2 { transition-delay: .22s; }
+.in-view .reveal.d3 { transition-delay: .34s; }
+.in-view .reveal.d4 { transition-delay: .46s; }
+.in-view .reveal.d5 { transition-delay: .58s; }
+.in-view .reveal.d6 { transition-delay: .70s; }
+.in-view .reveal.d7 { transition-delay: .82s; }
+.in-view .reveal.d8 { transition-delay: .94s; }
+
+/* ── SVG diagram text defaults ── */
+svg .t-serif { font-family: var(--font-serif); }
+svg .t-sans  { font-family: var(--font-sans); }
+svg .t-mono  { font-family: var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+svg .flow    { stroke-dasharray: 4 8; animation: dashFlow 1.4s linear infinite; }
+
+/* ═══════════════════════════════════════════════
+   PRINT — one slide per page, full color fidelity
+═══════════════════════════════════════════════ */
+@page { size: 1600px 900px; margin: 0; }
+@media print {
+  *, *::before, *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html, body {
+    background: #000 !important; max-width: none !important; width: 1600px !important;
+    margin: 0 !important; overflow: visible !important;
+  }
+  body > section {
+    break-before: page; break-after: page; break-inside: avoid;
+    width: 1600px !important; height: 900px !important;
+    min-height: 900px !important; max-height: 900px !important;
+    overflow: hidden !important;
+  }
+  body > section:first-of-type { break-before: auto; }
+  * {
+    animation-duration: 0s !important; animation-delay: 0s !important;
+    transition: none !important;
+  }
+  .reveal, [class*="fade"] { opacity: 1 !important; transform: none !important; }
+  .plat-title-scroll-hint { display: none !important; }
+  #plat-title::before, #plat-title::after,
+  #plat-closing::before, #plat-closing::after { display: none !important; }
+}

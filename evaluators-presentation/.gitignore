@@ -1,0 +1,4 @@
+# Build outputs: track the published overview + PDF + PNGs; drop the zip (too large).
+generated/*.zip
+__pycache__/
+*.pyc

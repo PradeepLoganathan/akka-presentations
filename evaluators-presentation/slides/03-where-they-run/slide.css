@@ -1,0 +1,86 @@
+#ie-where-they-run {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 24px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-sub strong { color: var(--slate-1); font-weight: 600; }
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.wh-loci { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.wh-locus {
+  padding: 20px 22px 18px; border-radius: 6px;
+  display: flex; flex-direction: column; gap: 10px;
+  border: 1px solid var(--surface-border);
+  background: linear-gradient(180deg, rgba(230,197,117,0.05), rgba(230,197,117,0.012) 60%, transparent);
+  border-color: var(--gold-border); border-top: 2px solid var(--gold);
+}
+.wh-pre     { border-top-color: var(--sky);     background: linear-gradient(180deg, rgba(125,211,252,0.05), rgba(125,211,252,0.012) 60%, transparent); border-color: var(--sky-border); }
+.wh-inline  { border-top-color: var(--gold);    background: linear-gradient(180deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 60%, transparent); border-color: var(--gold-border); }
+.wh-offline { border-top-color: var(--emerald); background: linear-gradient(180deg, rgba(52,211,153,0.055), rgba(52,211,153,0.012) 60%, transparent); border-color: var(--emerald-border); }
+.wh-locus-num {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .22em;
+  font-weight: 600; opacity: .8;
+}
+.wh-pre     .wh-locus-num { color: var(--sky); }
+.wh-inline  .wh-locus-num { color: var(--gold); }
+.wh-offline .wh-locus-num { color: var(--emerald); }
+.wh-locus-when {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--slate-3); font-weight: 600;
+}
+.wh-locus-title {
+  font-family: var(--font-serif); font-size: 22px; color: var(--white);
+  letter-spacing: -0.015em; line-height: 1.15;
+}
+.wh-locus-desc {
+  font-family: var(--font-sans); font-size: 12.5px; line-height: 1.55;
+  color: var(--slate-2); flex: 1;
+}
+.wh-locus-examples {
+  display: flex; flex-wrap: wrap; gap: 5px;
+  padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.08);
+}
+.wh-locus-examples span {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--slate-1); background: rgba(255,255,255,0.03);
+  border: 1px solid var(--surface-border); border-radius: 999px;
+  padding: 3px 8px 2px; font-weight: 500;
+}
+
+.wh-chain {
+  margin-top: auto; padding: 14px 22px;
+  background: linear-gradient(90deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 70%, transparent);
+  border: 1px solid var(--gold-border); border-left: 2px solid var(--gold);
+  border-radius: 6px;
+  display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center;
+}
+.wh-chain-mark { color: var(--gold); font-size: 22px; line-height: 1; }
+.wh-chain-body {
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.55; color: var(--slate-2);
+}
+.wh-chain-body strong {
+  font-family: var(--font-serif); font-size: 17px; font-style: italic; font-weight: 500;
+  color: var(--white); display: block; margin-bottom: 3px; letter-spacing: -0.01em;
+}

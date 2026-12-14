@@ -25,6 +25,7 @@ PRESENTATIONS = [
     {"dir": "sales-presentation",   "link": "sales-presentation/generated/specify/",
      "title_src": "sales-presentation/slides/sp-00-title/slide.html"},
     {"dir": "dev-presentation",     "link": "dev-presentation/generated/overview/"},
+    {"dir": "evaluators-presentation", "link": "evaluators-presentation/generated/overview/"},
     {"link": "sales-presentation/generated/optimize/",
      "title": "AI that lowers its own bill.", "sub": "AKKA OPTIMIZE"},
     {"link": "akka-verify/", "title": "AI, under control.", "sub": "AKKA VERIFY"},

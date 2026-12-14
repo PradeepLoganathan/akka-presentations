@@ -1,0 +1,48 @@
+<section id="ie-problem">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">The problem</div>
+    <h1 class="ie-headline">Hallucination is a <span class="accent">platform problem</span>, not a model problem.</h1>
+    <div class="ie-sub">You cannot pick a model that doesn't hallucinate. You can only build the layer that catches, blocks and measures hallucinations before they reach a user. That layer is the evaluator layer. It lives in the platform, not in the model.</div>
+  </div>
+
+  <div class="pr-grid">
+    <div class="pr-card pr-model reveal d1">
+      <div class="pr-tag">THE MODEL</div>
+      <div class="pr-title">Does what it always does</div>
+      <ul>
+        <li>Predicts the next token. Confidently.</li>
+        <li>Will produce plausible-but-wrong output when context is incomplete</li>
+        <li>Doesn't know it is wrong. Its confidence is not calibrated to truth.</li>
+        <li>Same prompt, different day, different answer</li>
+      </ul>
+    </div>
+    <div class="pr-card pr-prompt reveal d2">
+      <div class="pr-tag">THE PROMPT</div>
+      <div class="pr-title">Helps, but doesn't solve</div>
+      <ul>
+        <li>Better prompts reduce hallucination at the margin</li>
+        <li>Grounding-in-context prompts help if the context is retrieved correctly</li>
+        <li>Zero guarantee a given response is grounded</li>
+        <li>No auditable record of why a given answer was accepted</li>
+      </ul>
+    </div>
+    <div class="pr-card pr-platform reveal d3">
+      <div class="pr-tag">THE PLATFORM</div>
+      <div class="pr-title">The only layer that can prove it</div>
+      <ul>
+        <li>Grades every output against written criteria, before emit</li>
+        <li>Blocks output that fails a grade; routes to human</li>
+        <li>Writes the grade onto the interaction record</li>
+        <li>Enables regression against yesterday's outputs tomorrow</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pr-punchline reveal d4">
+    <span class="pr-punchline-mark">&rarr;</span>
+    <strong>Evaluators are how a platform catches what a model cannot.</strong>
+    Deterministic for the structured parts. LLM-as-judge for the open parts. Both write evidence.
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>The problem</span></div>
+</section>

@@ -1,0 +1,49 @@
+<section id="ie-where-they-run">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">Where evaluators run</div>
+    <h1 class="ie-headline">Three loci. <span class="accent">One evidence chain.</span></h1>
+    <div class="ie-sub">The same evaluator definition runs in three places: as a pre-action guardrail, as an inline post-action gate, and as an offline regression test in EvalKit. The platform routes verdicts to the right consequence (block, degrade, flag, or write-and-continue) and attaches every grade to the interaction record.</div>
+  </div>
+
+  <div class="wh-loci">
+    <div class="wh-locus wh-pre reveal d1">
+      <div class="wh-locus-num">01</div>
+      <div class="wh-locus-when">BEFORE THE ACTION</div>
+      <div class="wh-locus-title">Pre-action guardrail</div>
+      <div class="wh-locus-desc">Checks that run against the prepared prompt, context and intended tool call. Reject or rewrite before the model is called. Cheapest to run. Catches scope, prompt-injection, policy and consent failures.</div>
+      <div class="wh-locus-examples">
+        <span>Scope adherence</span><span>Prompt injection</span><span>Tool authority</span><span>Data residency</span>
+      </div>
+    </div>
+
+    <div class="wh-locus wh-inline reveal d2">
+      <div class="wh-locus-num">02</div>
+      <div class="wh-locus-when">AFTER THE MODEL, BEFORE EMIT</div>
+      <div class="wh-locus-title">Inline post-action gate</div>
+      <div class="wh-locus-desc">Deterministic and LLM-judge evaluators run on the model response in the transactional path, before the response ships to the user. A failing verdict can block, degrade or escalate. This is where hallucination gets caught.</div>
+      <div class="wh-locus-examples">
+        <span>Groundedness</span><span>Factual consistency</span><span>Hallucination risk</span><span>Schema &amp; PII</span>
+      </div>
+    </div>
+
+    <div class="wh-locus wh-offline reveal d3">
+      <div class="wh-locus-num">03</div>
+      <div class="wh-locus-when">BEFORE DEPLOY · ALWAYS ON</div>
+      <div class="wh-locus-title">Offline regression (EvalKit)</div>
+      <div class="wh-locus-desc">Same evaluator definitions run against a curated test set as part of CI. A change to a prompt, a model swap, or a new tool cannot deploy if evaluator pass-rates regress. Yesterday's production outputs become tomorrow's regression dataset.</div>
+      <div class="wh-locus-examples">
+        <span>Judge calibration</span><span>Model swap safety</span><span>Prompt-change guard</span><span>Historical replay</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wh-chain reveal d4">
+    <div class="wh-chain-mark">&#9671;</div>
+    <div class="wh-chain-body">
+      <strong>Every verdict writes to the interaction record.</strong>
+      The same artifact is the audit log, the regression dataset and the regulator evidence. One source, three uses.
+    </div>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>Where evaluators run</span></div>
+</section>

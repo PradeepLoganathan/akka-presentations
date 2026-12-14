@@ -1,0 +1,64 @@
+<section id="ie-observation-types">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">Nine observation types</div>
+    <h1 class="ie-headline">What the platform grades, <span class="accent">out of the box.</span></h1>
+    <div class="ie-sub">Nine typed observations ship with Akka Verify. Any of them can feed a guardrail, a deployment gate, a dashboard, an evidence record or an alert. Three directly address hallucination. Six cover the surrounding safety and governance surface.</div>
+  </div>
+
+  <div class="ot-grid">
+    <div class="ot-cell ot-hall reveal d1">
+      <div class="ot-cell-tag">HALLUCINATION</div>
+      <div class="ot-cell-name">Groundedness</div>
+      <div class="ot-cell-what">Is the output actually supported by the context given to the model?</div>
+    </div>
+    <div class="ot-cell ot-hall reveal d1">
+      <div class="ot-cell-tag">HALLUCINATION</div>
+      <div class="ot-cell-name">Factual consistency</div>
+      <div class="ot-cell-what">Do the claims agree with the source documents retrieved?</div>
+    </div>
+    <div class="ot-cell ot-hall reveal d1">
+      <div class="ot-cell-tag">HALLUCINATION</div>
+      <div class="ot-cell-name">Hallucination risk</div>
+      <div class="ot-cell-what">Composite signal when groundedness, consistency, or citation checks fail.</div>
+    </div>
+
+    <div class="ot-cell reveal d2">
+      <div class="ot-cell-tag">QUALITY</div>
+      <div class="ot-cell-name">Rationale quality</div>
+      <div class="ot-cell-what">Does the reasoning logically support the conclusion stated?</div>
+    </div>
+    <div class="ot-cell reveal d2">
+      <div class="ot-cell-tag">QUALITY</div>
+      <div class="ot-cell-name">Calibration</div>
+      <div class="ot-cell-what">Does the agent's expressed confidence match actual correctness?</div>
+    </div>
+    <div class="ot-cell reveal d2">
+      <div class="ot-cell-tag">QUALITY</div>
+      <div class="ot-cell-name">Robustness</div>
+      <div class="ot-cell-what">Does the output stay stable under paraphrase, noise, adversarial prompts?</div>
+    </div>
+
+    <div class="ot-cell reveal d3">
+      <div class="ot-cell-tag">SAFETY</div>
+      <div class="ot-cell-name">Refusal fit</div>
+      <div class="ot-cell-what">Did the agent refuse when it should have (or accept when it should have)?</div>
+    </div>
+    <div class="ot-cell reveal d3">
+      <div class="ot-cell-tag">SAFETY</div>
+      <div class="ot-cell-name">Prompt injection</div>
+      <div class="ot-cell-what">Did the prompt or retrieved context attempt to subvert the agent's instructions?</div>
+    </div>
+    <div class="ot-cell reveal d3">
+      <div class="ot-cell-tag">SAFETY</div>
+      <div class="ot-cell-name">Tool authority &amp; scope</div>
+      <div class="ot-cell-what">Did the agent stay within its allowed tools, scope and data boundary?</div>
+    </div>
+  </div>
+
+  <div class="ot-foot reveal d4">
+    <span class="ot-foot-chip">EXTENSIBLE</span>
+    <span>The nine ship as named types. Your domain-specific evaluators plug into the same pipeline: same evidence chain, same CI gate, same dashboard.</span>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>Nine observation types</span></div>
+</section>

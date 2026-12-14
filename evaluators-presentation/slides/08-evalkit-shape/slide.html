@@ -1,0 +1,84 @@
+<section id="ie-evalkit-shape">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">What writing an evaluator looks like</div>
+    <h1 class="ie-headline">Two code shapes. <span class="accent">Same evidence sink.</span></h1>
+    <div class="ie-sub">A deterministic evaluator is a function. An LLM-judge evaluator is a prompt + a reference set. Both register with the platform the same way. Both produce a typed verdict that writes to the interaction record. Below is the illustrative shape; exact SDK signatures are documented in the Akka SDK reference.</div>
+  </div>
+
+  <div class="ek-grid">
+    <!-- Deterministic -->
+    <div class="ek-code ek-det reveal d1">
+      <div class="ek-code-head">
+        <span class="ek-code-tag">DETERMINISTIC</span>
+        <span class="ek-code-lang">Java / Kotlin &middot; shape</span>
+      </div>
+      <pre class="ek-code-block">
+<span class="k">@Evaluator</span>(id = <span class="s">"grounded-amount"</span>)
+<span class="k">public class</span> <span class="t">GroundedAmount</span>
+    <span class="k">implements</span> <span class="t">Deterministic</span>&lt;<span class="t">CreditMemo</span>&gt; {
+
+  <span class="k">public</span> <span class="t">Verdict</span> <span class="f">evaluate</span>(<span class="t">CreditMemo</span> out,
+                          <span class="t">Context</span> ctx) {
+    <span class="k">var</span> claimed = out.disbursed();
+    <span class="k">var</span> allowed = ctx.sourceDocs()
+                      .maxApprovedAmount();
+    <span class="k">return</span> claimed &lt;= allowed
+        ? <span class="t">Verdict</span>.<span class="f">pass</span>()
+        : <span class="t">Verdict</span>.<span class="f">hardFail</span>(
+            <span class="s">"amount exceeds source"</span>);
+  }
+}</pre>
+      <div class="ek-code-foot">
+        Runs inline. Deterministic. Verdict is cacheable. Writes to the interaction record on every call.
+      </div>
+    </div>
+
+    <!-- LLM Judge -->
+    <div class="ek-code ek-judge reveal d2">
+      <div class="ek-code-head">
+        <span class="ek-code-tag">LLM JUDGE</span>
+        <span class="ek-code-lang">Java / Kotlin &middot; shape</span>
+      </div>
+      <pre class="ek-code-block">
+<span class="k">@Evaluator</span>(id = <span class="s">"groundedness"</span>)
+<span class="k">public class</span> <span class="t">GroundednessJudge</span>
+    <span class="k">implements</span> <span class="t">LlmJudge</span>&lt;<span class="t">TextResponse</span>&gt; {
+
+  <span class="k">public</span> <span class="t">JudgeSpec</span> <span class="f">spec</span>() {
+    <span class="k">return</span> <span class="t">JudgeSpec</span>.<span class="f">builder</span>()
+      .<span class="f">model</span>(<span class="s">"claude-opus-4"</span>)
+      .<span class="f">criteria</span>(<span class="s">"Is every claim in the response"</span>
+              + <span class="s">" supported by the context?"</span>)
+      .<span class="f">scale</span>(<span class="t">Scale</span>.<span class="f">zeroToOne</span>())
+      .<span class="f">threshold</span>(<span class="n">0.75</span>, <span class="t">Verdict</span>.<span class="f">pass</span>())
+      .<span class="f">threshold</span>(<span class="n">0.50</span>, <span class="t">Verdict</span>.<span class="f">softFail</span>())
+      .<span class="f">otherwise</span>(<span class="t">Verdict</span>.<span class="f">hardFail</span>())
+      .<span class="f">calibrateAgainst</span>(<span class="s">"reference/groundedness.jsonl"</span>)
+      .<span class="f">build</span>();
+  }
+}</pre>
+      <div class="ek-code-foot">
+        Calibrated against a human-graded reference set before it gates anything. Judge disagreement is itself a signal.
+      </div>
+    </div>
+  </div>
+
+  <!-- EvalKit test shape at the bottom -->
+  <div class="ek-test reveal d3">
+    <div class="ek-test-head">
+      <span class="ek-test-tag">EVALKIT</span>
+      <span class="ek-test-when">Offline regression in CI</span>
+    </div>
+    <pre class="ek-test-block">
+<span class="k">@EvalSuite</span>(dataset = <span class="s">"production-replay/2026-11.jsonl"</span>)
+<span class="k">class</span> <span class="t">HallucinationRegression</span> {
+  <span class="k">@Eval</span>  <span class="t">GroundednessJudge</span>   groundedness;
+  <span class="k">@Eval</span>  <span class="t">FactualConsistency</span> consistency;
+  <span class="k">@Eval</span>  <span class="t">HallucinationRisk</span>  composite;
+
+  <span class="k">@Gate</span>(min = <span class="n">0.95</span>)  <span class="t">PassRate</span> composite_pass;   <span class="c">// block deploy if below 95%</span>
+}</pre>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>EvalKit shape</span></div>
+</section>

@@ -1,0 +1,2374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluators in the Akka platform</title>
+<link rel="icon" href="https://akka.io/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   SHARED — variables, resets, fonts, keyframes, deck utilities
+   Same signature as the ADAM deck (Architectural Editorial),
+   extended with diagram primitives for a visual-first strategy deck.
+═══════════════════════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --gold:               #E6C575;
+  --gold-light:         #F3DB9A;
+  --gold-dim:           rgba(230, 197, 117, 0.10);
+  --gold-border:        rgba(230, 197, 117, 0.32);
+  --yellow:             var(--gold);
+
+  --crimson:            #F87171;
+  --crimson-dim:        rgba(248, 113, 113, 0.10);
+  --crimson-border:     rgba(248, 113, 113, 0.28);
+  --emerald:            #34D399;
+  --emerald-dim:        rgba(52, 211, 153, 0.10);
+  --emerald-border:     rgba(52, 211, 153, 0.28);
+  --sky:                #7DD3FC;
+  --sky-dim:            rgba(125, 211, 252, 0.10);
+  --sky-border:         rgba(125, 211, 252, 0.28);
+  --violet:             #C4B5FD;
+  --violet-dim:         rgba(196, 181, 253, 0.10);
+  --violet-border:      rgba(196, 181, 253, 0.28);
+
+  --black:              #08090C;
+  --dark:               #0E1016;
+  --surface-1:          rgba(255, 255, 255, 0.024);
+  --surface-2:          rgba(255, 255, 255, 0.048);
+  --surface-border:     rgba(255, 255, 255, 0.07);
+  --surface-border-top: rgba(255, 255, 255, 0.15);
+
+  --white:              #FFFFFF;
+  --slate-1:            #F8FAFC;
+  --slate-2:            #94A3B8;
+  --slate-3:            #64748B;
+  --gray:               #475569;
+
+  --font-serif:         'Newsreader', Garamond, Georgia, serif;
+  --font-sans:          'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:          'JetBrains Mono', SFMono-Regular, Menlo, monospace;
+
+  --pad-8:  8vw;
+  --pad-6:  6vw;
+  --pad-10: 10vw;
+  --pad-3:  3vw;
+}
+@media (min-width: 1537px) {
+  :root { --pad-8: 123px; --pad-6: 92px; --pad-10: 154px; --pad-3: 46px; }
+}
+html { scroll-behavior: auto; background: var(--black); }
+body {
+  font-family: var(--font-sans);
+  background: var(--black);
+  color: var(--white);
+  overflow-x: hidden;
+  max-width: 1536px;
+  margin: 0 auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes fadeUp  { to { opacity:1; transform:translateY(0); } }
+@keyframes bounceDown {
+  0%,100% { transform:rotate(45deg) translate(0,0); }
+  50%     { transform:rotate(45deg) translate(4px,4px); }
+}
+@keyframes pulseRing {
+  0%   { transform: scale(1);   opacity: .55; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes dashFlow { to { stroke-dashoffset: -24; } }
+
+/* ── Slide frame ─────────────────────────────── */
+.plat-slide {
+  min-height: 100vh;
+  padding: var(--pad-6) var(--pad-8) calc(var(--pad-6) + 24px);
+  background: radial-gradient(130% 100% at 50% 0%, #11141E 0%, #08090C 65%, #050608 100%);
+  color: var(--white);
+  display: flex; flex-direction: column; justify-content: center;
+  position: relative;
+  border-top: 1px solid rgba(255,255,255,0.03);
+}
+.plat-slide-num {
+  /* Per-slide counter injected by nav.js. Absolutely positioned INSIDE each
+     slide (not fixed to the viewport) so each slide shows its own counter;
+     centered horizontally so it never collides with the footer's left/right
+     spans at bottom: 24px. */
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px;
+  z-index: 5;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em;
+  color: var(--slate-3);
+  background: rgba(8, 9, 12, 0.78);
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  padding: 4px 10px 3px;
+  pointer-events: none;
+}
+.plat-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px; letter-spacing: 0.22em; color: var(--gold);
+  text-transform: uppercase; font-weight: 600; margin-bottom: 20px;
+  display: inline-flex; align-items: center; gap: 12px;
+}
+.plat-eyebrow::before {
+  content: ''; display: inline-block; width: 14px; height: 1px;
+  background: var(--gold); opacity: 0.7;
+}
+.plat-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 4.1vw, 58px); font-weight: 400;
+  line-height: 1.1; letter-spacing: -0.015em; color: var(--white);
+  max-width: 1150px; margin-bottom: 18px;
+}
+.plat-headline .accent, .plat-accent { color: var(--gold); font-style: italic; font-weight: 400; }
+.plat-sub {
+  font-size: clamp(15px, 1.25vw, 18px); color: var(--slate-2);
+  max-width: 860px; line-height: 1.6; margin-bottom: 34px;
+}
+.plat-sub strong { color: var(--slate-1); font-weight: 600; }
+.plat-footer-note {
+  position: absolute; bottom: 24px; left: var(--pad-8); right: calc(var(--pad-8) + 70px);
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--slate-3); letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  padding-top: 12px;
+}
+.plat-footer-note .hl { color: var(--gold); }
+
+/* ── Card with architectural corner brackets ── */
+.plat-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,0.026) 0%, rgba(255,255,255,0.006) 100%);
+  border: 1px solid var(--surface-border);
+  border-radius: 2px; padding: 18px 20px;
+  --bracket: rgba(255,255,255,0.25);
+}
+.plat-card::before, .plat-card::after {
+  content: ""; position: absolute; width: 8px; height: 8px; pointer-events: none;
+}
+.plat-card::before { top: -1px; left: -1px; border-top: 2px solid var(--bracket); border-left: 2px solid var(--bracket); }
+.plat-card::after  { bottom: -1px; right: -1px; border-bottom: 2px solid var(--bracket); border-right: 2px solid var(--bracket); }
+.plat-card--gold    { --bracket: var(--gold);    border-color: rgba(230,197,117,0.18); background: linear-gradient(180deg, rgba(230,197,117,0.06) 0%, rgba(230,197,117,0.01) 100%); }
+.plat-card--emerald { --bracket: var(--emerald); }
+.plat-card--crimson { --bracket: var(--crimson); }
+.plat-card--sky     { --bracket: var(--sky); }
+.plat-card--violet  { --bracket: var(--violet); }
+
+.plat-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px rgba(230,197,117,.8); flex-shrink: 0; }
+
+.plat-label {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .18em;
+  text-transform: uppercase; font-weight: 600; color: var(--slate-3);
+}
+
+/* ── Reveal-on-scroll (nav.js adds .in-view to the slide) ── */
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
+.in-view .reveal { opacity: 1; transform: none; }
+.in-view .reveal.d1 { transition-delay: .10s; }
+.in-view .reveal.d2 { transition-delay: .22s; }
+.in-view .reveal.d3 { transition-delay: .34s; }
+.in-view .reveal.d4 { transition-delay: .46s; }
+.in-view .reveal.d5 { transition-delay: .58s; }
+.in-view .reveal.d6 { transition-delay: .70s; }
+.in-view .reveal.d7 { transition-delay: .82s; }
+.in-view .reveal.d8 { transition-delay: .94s; }
+
+/* ── SVG diagram text defaults ── */
+svg .t-serif { font-family: var(--font-serif); }
+svg .t-sans  { font-family: var(--font-sans); }
+svg .t-mono  { font-family: var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+svg .flow    { stroke-dasharray: 4 8; animation: dashFlow 1.4s linear infinite; }
+
+/* ═══════════════════════════════════════════════
+   PRINT — one slide per page, full color fidelity
+═══════════════════════════════════════════════ */
+@page { size: 1600px 900px; margin: 0; }
+@media print {
+  *, *::before, *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html, body {
+    background: #000 !important; max-width: none !important; width: 1600px !important;
+    margin: 0 !important; overflow: visible !important;
+  }
+  body > section {
+    break-before: page; break-after: page; break-inside: avoid;
+    width: 1600px !important; height: 900px !important;
+    min-height: 900px !important; max-height: 900px !important;
+    overflow: hidden !important;
+  }
+  body > section:first-of-type { break-before: auto; }
+  * {
+    animation-duration: 0s !important; animation-delay: 0s !important;
+    transition: none !important;
+  }
+  .reveal, [class*="fade"] { opacity: 1 !important; transform: none !important; }
+  .plat-title-scroll-hint { display: none !important; }
+  #plat-title::before, #plat-title::after,
+  #plat-closing::before, #plat-closing::after { display: none !important; }
+}
+
+
+/* ── 00-title ── */
+/* ── Title slide · Indosat evaluators pitch ── */
+#ie-title {
+  height: 100vh; min-height: 680px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 0 var(--pad-8); position: relative;
+  background: radial-gradient(circle at 50% 35%, #151824 0%, #08090C 70%, #040507 100%);
+  overflow: hidden;
+  text-align: center;
+}
+#ie-title::before {
+  content:''; position:absolute; inset:0;
+  background-image:
+    linear-gradient(to right, rgba(230,197,117,0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(230,197,117,0.04) 1px, transparent 1px);
+  background-size: 72px 72px; pointer-events: none; z-index: 0;
+}
+#ie-title::after {
+  content:''; position:absolute; inset:0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(8,9,12,0.92) 80%);
+  pointer-events:none; z-index:0;
+}
+
+.ie-title-logos {
+  display: flex; align-items: center; gap: 22px;
+  margin-bottom: 34px; position: relative; z-index: 2;
+  opacity:0; transform:translateY(16px); animation: fadeUp .6s ease forwards .3s;
+}
+.ie-akka-logo { height: 38px; width: auto; }
+.ie-times {
+  font-family: var(--font-mono);
+  font-size: 20px; color: var(--slate-3); font-weight: 300;
+}
+.ie-client-name {
+  font-family: var(--font-serif);
+  font-size: 28px; font-weight: 400; color: var(--white); letter-spacing: -0.01em;
+  font-style: italic;
+}
+
+.ie-title-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px; letter-spacing: 0.26em; color: var(--gold); text-transform: uppercase;
+  font-weight: 600; margin-bottom: 26px; position: relative; z-index: 2;
+  opacity:0; transform:translateY(16px); animation: fadeUp .5s ease forwards .55s;
+}
+.title-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(40px, 5vw, 74px); font-weight: 400;
+  line-height: 1.06; letter-spacing: -0.02em; color: var(--white);
+  max-width: 1240px; margin-bottom: 28px; position: relative; z-index: 2;
+  opacity:0; transform:translateY(16px); animation: fadeUp .6s ease forwards .75s;
+}
+.title-headline .accent { color: var(--gold); font-style: italic; font-weight: 400; }
+.title-sub {
+  font-family: var(--font-sans);
+  font-size: clamp(15px, 1.35vw, 19px); color: var(--slate-2); font-weight: 400;
+  line-height: 1.65; max-width: 920px; margin-bottom: 38px;
+  position: relative; z-index: 2;
+  opacity:0; transform:translateY(16px); animation: fadeUp .5s ease forwards 1s;
+}
+.title-sub p { margin: 0 0 10px; }
+.title-sub p:last-child { margin-bottom: 0; }
+.title-sub strong { font-weight: 600; color: var(--slate-1); letter-spacing: .02em; }
+.title-sub .accent { color: var(--slate-1); font-weight: 600; }
+
+.ie-title-divider {
+  width: 48px; height: 1.5px; background: var(--gold); margin-bottom: 34px;
+  position: relative; z-index: 2;
+  opacity:0; animation: fadeUp .5s ease forwards 1.2s;
+}
+.ie-title-presenter {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  position: relative; z-index: 2;
+  opacity:0; transform:translateY(16px); animation: fadeUp .5s ease forwards 1.35s;
+}
+.ie-title-presenter a {
+  color: var(--white); text-decoration: none;
+  font-family: var(--font-sans);
+  font-size: 17px; font-weight: 600; letter-spacing: -0.01em;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.ie-title-presenter a svg { width: 13px; height: 13px; fill: currentColor; flex-shrink: 0; }
+.ie-title-presenter-title {
+  font-family: var(--font-mono);
+  font-size: 11px; color: var(--slate-3); text-transform: uppercase;
+  letter-spacing: 0.18em; font-weight: 500;
+}
+.ie-title-scroll-hint {
+  position:absolute; bottom:34px; left:0; right:0;
+  display:flex; flex-direction:column; align-items:center; gap:8px; z-index:2;
+  opacity:0; animation:fadeUp .5s ease forwards 1.9s;
+}
+.ie-title-scroll-hint span {
+  font-family: var(--font-mono);
+  font-size: 9.5px; text-transform:uppercase; letter-spacing: 0.22em; color: var(--slate-3);
+}
+.ie-title-scroll-arrow {
+  width:14px; height:14px;
+  border-right:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold);
+  transform:rotate(45deg); animation:bounceDown 1.6s ease infinite;
+}
+
+
+/* ── 00b-integrated-platform ── */
+/* Platform slide: ported from the Bank Saqu "integrated platform" slide into the Indosat
+   deck. Local aliases map the original --yellow / --mono / --dim / --muted / --line / --white
+   references to the Indosat palette so the graphic reads consistently with the rest of the
+   deck. */
+#ie-integrated-platform {
+  min-height: 100vh;
+  padding: 40px var(--pad-6) 48px;
+  position: relative;
+  background: var(--black);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rsc-slide {
+  --yellow: var(--gold);
+  --mono: var(--font-mono);
+  justify-content: flex-start;
+}
+
+/* Indosat head primitives (duplicated for self-containment) */
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600;
+  margin-bottom: 6px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3.1vw, 42px);
+  font-weight: 400; line-height: 1.15; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px;
+  margin-bottom: 6px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans);
+  font-size: clamp(13px, 1.05vw, 16px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+  margin-bottom: 8px;
+}
+.ie-footer {
+  position: absolute;
+  left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3);
+  border-top: 1px solid rgba(255,255,255,.06);
+  padding-top: 10px;
+}
+
+/* "Installs in" row under the subtitle */
+.rsc-envs { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 2px 0 10px; }
+.rsc-envs-head { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+                 color: var(--slate-3); font-weight: 600; }
+.rsc-env { display: inline-flex; align-items: center; gap: 7px; color: var(--white); font-weight: 600;
+           font-size: 14px; white-space: nowrap; }
+.rsc-env svg { width: 16px; height: 16px; color: var(--yellow); }
+
+/* Scoped palette for the diagram, and absorb the remaining vertical space so the diagram
+   sits centred in it (title stays pinned at the top). */
+.rsc {
+  --line: rgba(255,255,255,0.14); --muted: #B7B7B7; --dim: #9a9a9a;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rsc-diagram { display: flex; justify-content: center; }
+.rsc-diagram #rsc-deps { margin-top: 33px; }
+
+/* Reserved footprint so no reflow on load (scene 1230x623 at scale 0.68 for Saqu viewport) */
+.rsc-scaler { position: relative; width: 836px; height: 423px; }
+
+.rsc-diagram .scene {
+  position: relative;
+  display: grid;
+  width: 1230px;
+  transform: scale(0.68);
+  transform-origin: top left;
+  grid-template-columns: minmax(150px,192px) 68px minmax(500px,1fr) 68px minmax(150px,192px);
+  align-items: center;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.rsc-diagram .ext-right { display: flex; flex-direction: column; gap: 22px; }
+
+.rsc-diagram .box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.045);
+  text-align: center;
+  padding: 10px 12px;
+}
+.rsc-diagram .bname { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--white); line-height: 1.2; }
+.rsc-diagram .bsub { margin-top: 4px; color: var(--muted); font-size: 11px; letter-spacing: .2px; line-height: 1.4; }
+.rsc-diagram .bsub .d { color: var(--yellow); font-weight: 600; padding: 0 4px; }
+
+.rsc-diagram .platform {
+  position: relative;
+  border: 1px solid rgba(244,180,0,0.32);
+  border-radius: 14px;
+  padding: 26px 24px 20px;
+  background: rgba(244,180,0,0.015);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.rsc-diagram .platform-tab {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  background: linear-gradient(90deg, transparent 0, var(--navy-950) 14%, var(--navy-950) 86%, transparent 100%);
+  padding: 2px 24px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: var(--yellow);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rsc-diagram .row { display: flex; gap: 10px; }
+.rsc-diagram .row > .box { flex: 1; }
+
+.rsc-diagram .agentsbar {
+  border: 1px solid rgba(244,180,0,0.5);
+  border-radius: 10px;
+  text-align: center;
+  padding: 12px 14px;
+  background: linear-gradient(160deg, rgba(244,180,0,0.14), rgba(244,180,0,0.04));
+}
+.rsc-diagram .agentsbar .bname { font-size: 17px; }
+
+.rsc-diagram .clusters {
+  border: 1px solid rgba(244,180,0,0.4);
+  border-radius: 10px;
+  text-align: center;
+  padding: 10px 14px;
+  background: linear-gradient(160deg, rgba(244,180,0,0.10), rgba(255,255,255,0.02));
+}
+.rsc-diagram .clusters .bname { font-size: 16px; }
+
+.rsc-diagram .caps { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 4px; }
+.rsc-diagram .caps-row { display: flex; flex-wrap: wrap; justify-content: center; }
+.rsc-diagram .caps-row span { color: var(--muted); font-size: 11.5px; letter-spacing: .2px; white-space: nowrap; }
+.rsc-diagram .caps-row span:not(:last-child)::after { content: "·"; color: var(--yellow); font-weight: 600; padding: 0 8px; }
+
+.rsc-diagram .wrap { border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.012); padding: 9px 11px 10px; }
+.rsc-diagram .wrap-tag {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--dim); font-weight: 600; margin: 0 2px 8px;
+}
+.rsc-diagram .wrap-tag .dot, .rsc-diagram .k8s-tag .dot { color: var(--yellow); padding: 0 2px; }
+
+.rsc-diagram .k8s { border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.02); padding: 9px 11px 10px; }
+.rsc-diagram .k8s-tag {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--dim); font-weight: 600; margin: 0 2px 8px;
+}
+.rsc-diagram .k8s-inner { display: flex; gap: 9px; }
+.rsc-diagram .mini {
+  flex: 1; border: 1px solid var(--line); border-radius: 7px;
+  background: rgba(255,255,255,0.055); text-align: center; padding: 8px 7px;
+  font-size: 11px; color: var(--white); font-weight: 500; line-height: 1.25;
+}
+
+.rsc-diagram .repos { display: flex; gap: 10px; align-items: flex-end; padding-top: 7px; }
+.rsc-diagram .repos .cyl { flex: 1; }
+.rsc-diagram .cyl {
+  position: relative; text-align: center; padding: 16px 10px 10px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+  border: 1px solid var(--line); border-top: none; border-radius: 0 0 46% 46% / 0 0 20px 20px;
+}
+.rsc-diagram .cyl::before {
+  content: ""; position: absolute; top: -11px; left: -1px; right: -1px; height: 22px;
+  background: rgba(255,255,255,0.07); border: 1px solid var(--line); border-radius: 50%;
+}
+.rsc-diagram .cyl .bname { position: relative; z-index: 1; font-size: 13px; }
+
+.rsc-diagram .commodity {
+  margin-top: 12px; border: 1px dashed var(--line); border-radius: 10px;
+  background: rgba(255,255,255,0.015); text-align: center; padding: 13px;
+}
+.rsc-diagram .commodity .bname { color: var(--muted); }
+.rsc-diagram .commodity .bsub { color: var(--dim); }
+
+.rsc-diagram .external { display: flex; flex-direction: column; gap: 7px; }
+.rsc-diagram .external .etitle {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--dim); text-align: center; margin-bottom: 2px; line-height: 1.5;
+}
+.rsc-diagram .chip {
+  border: 1px solid var(--line); border-radius: 7px;
+  background: rgba(34,195,198,0.06);
+  padding: 7px 9px; text-align: center;
+  font-size: 12px; color: var(--white); font-weight: 500;
+}
+.rsc-diagram .chip.frame { background: rgba(255,255,255,0.02); }
+
+.rsc-diagram #rsc-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; overflow: visible; }
+.rsc-diagram #rsc-wires text { fill: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 1px; }
+
+
+/* ── 01-problem ── */
+#ie-problem {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 28px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-sub strong { color: var(--slate-1); font-weight: 600; }
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.pr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.pr-card {
+  padding: 20px 22px 18px; border-radius: 6px;
+  display: flex; flex-direction: column; gap: 12px;
+  border: 1px solid var(--surface-border);
+}
+.pr-model    { background: linear-gradient(180deg, rgba(248,113,113,0.05), rgba(248,113,113,0.012) 60%, transparent); border-color: var(--crimson-border); border-top: 2px solid var(--crimson); }
+.pr-prompt   { background: linear-gradient(180deg, rgba(230,197,117,0.045), rgba(230,197,117,0.01) 60%, transparent); border-color: var(--gold-border); border-top: 2px solid var(--gold); }
+.pr-platform { background: linear-gradient(180deg, rgba(52,211,153,0.055), rgba(52,211,153,0.012) 60%, transparent); border-color: var(--emerald-border); border-top: 2px solid var(--emerald); }
+.pr-tag {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
+  font-weight: 700;
+}
+.pr-model    .pr-tag { color: var(--crimson); }
+.pr-prompt   .pr-tag { color: var(--gold); }
+.pr-platform .pr-tag { color: var(--emerald); }
+.pr-title {
+  font-family: var(--font-serif); font-size: 20px; color: var(--white);
+  letter-spacing: -0.015em; line-height: 1.15;
+}
+.pr-card ul { list-style: none; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; }
+.pr-card li {
+  font-family: var(--font-sans); font-size: 12.5px; line-height: 1.5;
+  color: var(--slate-2); padding-left: 12px; position: relative;
+}
+.pr-card li::before {
+  content: ''; position: absolute; left: 0; top: 7px;
+  width: 4px; height: 4px; border-radius: 50%; opacity: .75;
+}
+.pr-model    li::before { background: var(--crimson); }
+.pr-prompt   li::before { background: var(--gold); }
+.pr-platform li::before { background: var(--emerald); }
+
+.pr-punchline {
+  margin-top: auto; padding: 14px 22px;
+  background: linear-gradient(90deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 70%, transparent);
+  border: 1px solid var(--gold-border); border-left: 2px solid var(--gold);
+  border-radius: 6px;
+  font-family: var(--font-serif); font-size: 17px; font-style: italic;
+  color: var(--slate-1); line-height: 1.55; letter-spacing: -0.005em;
+}
+.pr-punchline strong {
+  color: var(--white); font-weight: 500; font-style: normal;
+  border-bottom: 1px solid var(--gold-border); padding-bottom: 1px;
+}
+.pr-punchline-mark { color: var(--gold); font-weight: 600; margin-right: 10px; font-style: normal; }
+
+
+/* ── 02-what-is-evaluator ── */
+#ie-what-is-evaluator {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 24px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-sub strong { color: var(--slate-1); font-weight: 600; }
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.we-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+.we-card {
+  padding: 20px 22px 16px; border-radius: 6px;
+  display: flex; flex-direction: column; gap: 10px;
+  border: 1px solid var(--surface-border);
+}
+.we-det   { background: linear-gradient(180deg, rgba(125,211,252,0.05), rgba(125,211,252,0.012) 60%, transparent); border-color: var(--sky-border); border-top: 2px solid var(--sky); }
+.we-judge { background: linear-gradient(180deg, rgba(196,181,253,0.05), rgba(196,181,253,0.012) 60%, transparent); border-color: var(--violet-border); border-top: 2px solid var(--violet); }
+.we-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.we-tag {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+  font-weight: 700;
+}
+.we-det   .we-tag { color: var(--sky); }
+.we-judge .we-tag { color: var(--violet); }
+.we-when {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .14em;
+  color: var(--slate-3); font-style: italic;
+}
+.we-title {
+  font-family: var(--font-serif); font-size: 19px; color: var(--white);
+  letter-spacing: -0.015em; line-height: 1.2;
+}
+.we-card ul { list-style: none; display: flex; flex-direction: column; gap: 6px; margin: 4px 0; padding: 0; }
+.we-card li {
+  font-family: var(--font-sans); font-size: 12.5px; line-height: 1.5;
+  color: var(--slate-2); padding-left: 14px; position: relative;
+}
+.we-card li::before {
+  content: ''; position: absolute; left: 0; top: 7px;
+  width: 5px; height: 5px; border-radius: 1px;
+}
+.we-det   li::before { background: var(--sky); opacity: .7; }
+.we-judge li::before { background: var(--violet); opacity: .7; }
+.we-card strong { color: var(--white); font-weight: 600; }
+.we-use {
+  margin-top: auto; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.08);
+  font-family: var(--font-sans); font-size: 12px; color: var(--slate-1);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.we-use-chip {
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--slate-3); font-weight: 700;
+  padding: 3px 8px 2px; background: rgba(255,255,255,0.04); border: 1px solid var(--surface-border);
+  border-radius: 3px;
+}
+
+.we-bridge {
+  margin-top: auto; padding: 14px 22px;
+  background: linear-gradient(90deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 70%, transparent);
+  border: 1px solid var(--gold-border); border-left: 2px solid var(--gold);
+  border-radius: 6px;
+  font-family: var(--font-serif); font-size: 16px; font-style: italic;
+  color: var(--slate-1); line-height: 1.55; letter-spacing: -0.005em;
+}
+.we-bridge strong { color: var(--white); font-weight: 500; font-style: normal; }
+.we-bridge-mark { color: var(--gold); font-weight: 600; margin-right: 10px; font-style: normal; }
+
+
+/* ── 03-where-they-run ── */
+#ie-where-they-run {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 24px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-sub strong { color: var(--slate-1); font-weight: 600; }
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.wh-loci { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.wh-locus {
+  padding: 20px 22px 18px; border-radius: 6px;
+  display: flex; flex-direction: column; gap: 10px;
+  border: 1px solid var(--surface-border);
+  background: linear-gradient(180deg, rgba(230,197,117,0.05), rgba(230,197,117,0.012) 60%, transparent);
+  border-color: var(--gold-border); border-top: 2px solid var(--gold);
+}
+.wh-pre     { border-top-color: var(--sky);     background: linear-gradient(180deg, rgba(125,211,252,0.05), rgba(125,211,252,0.012) 60%, transparent); border-color: var(--sky-border); }
+.wh-inline  { border-top-color: var(--gold);    background: linear-gradient(180deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 60%, transparent); border-color: var(--gold-border); }
+.wh-offline { border-top-color: var(--emerald); background: linear-gradient(180deg, rgba(52,211,153,0.055), rgba(52,211,153,0.012) 60%, transparent); border-color: var(--emerald-border); }
+.wh-locus-num {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .22em;
+  font-weight: 600; opacity: .8;
+}
+.wh-pre     .wh-locus-num { color: var(--sky); }
+.wh-inline  .wh-locus-num { color: var(--gold); }
+.wh-offline .wh-locus-num { color: var(--emerald); }
+.wh-locus-when {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--slate-3); font-weight: 600;
+}
+.wh-locus-title {
+  font-family: var(--font-serif); font-size: 22px; color: var(--white);
+  letter-spacing: -0.015em; line-height: 1.15;
+}
+.wh-locus-desc {
+  font-family: var(--font-sans); font-size: 12.5px; line-height: 1.55;
+  color: var(--slate-2); flex: 1;
+}
+.wh-locus-examples {
+  display: flex; flex-wrap: wrap; gap: 5px;
+  padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.08);
+}
+.wh-locus-examples span {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--slate-1); background: rgba(255,255,255,0.03);
+  border: 1px solid var(--surface-border); border-radius: 999px;
+  padding: 3px 8px 2px; font-weight: 500;
+}
+
+.wh-chain {
+  margin-top: auto; padding: 14px 22px;
+  background: linear-gradient(90deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 70%, transparent);
+  border: 1px solid var(--gold-border); border-left: 2px solid var(--gold);
+  border-radius: 6px;
+  display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center;
+}
+.wh-chain-mark { color: var(--gold); font-size: 22px; line-height: 1; }
+.wh-chain-body {
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.55; color: var(--slate-2);
+}
+.wh-chain-body strong {
+  font-family: var(--font-serif); font-size: 17px; font-style: italic; font-weight: 500;
+  color: var(--white); display: block; margin-bottom: 3px; letter-spacing: -0.01em;
+}
+
+
+/* ── 04-observation-types ── */
+#ie-observation-types {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 22px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.ot-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.ot-cell {
+  padding: 16px 18px 14px; border-radius: 6px;
+  display: flex; flex-direction: column; gap: 7px;
+  border: 1px solid var(--surface-border);
+  background: rgba(255,255,255,0.02);
+}
+/* Hallucination row highlighted gold */
+.ot-hall {
+  background: linear-gradient(180deg, rgba(230,197,117,0.08), rgba(230,197,117,0.015) 60%, transparent);
+  border-color: var(--gold-border); border-top: 2px solid var(--gold);
+}
+.ot-cell-tag {
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--slate-3); font-weight: 700;
+}
+.ot-hall .ot-cell-tag { color: var(--gold); }
+.ot-cell-name {
+  font-family: var(--font-serif); font-size: 18px; color: var(--white);
+  letter-spacing: -0.015em; line-height: 1.15;
+}
+.ot-hall .ot-cell-name { color: var(--gold-light); }
+.ot-cell-what {
+  font-family: var(--font-sans); font-size: 12.5px; line-height: 1.5;
+  color: var(--slate-2);
+}
+
+.ot-foot {
+  margin-top: auto; padding: 12px 20px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(255,255,255,0.02);
+  border: 1px dashed var(--surface-border);
+  border-radius: 6px;
+  font-family: var(--font-sans); font-size: 13px; color: var(--slate-2); line-height: 1.5;
+}
+.ot-foot-chip {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+  padding: 3px 8px 2px; background: var(--gold-dim);
+  border: 1px solid var(--gold-border); border-radius: 3px;
+  flex-shrink: 0;
+}
+
+
+/* ── 05-hallucination-deep-dive ── */
+#ie-hallucination-deep-dive {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 20px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.hd-stack { display: flex; flex-direction: column; gap: 6px; max-width: 1100px; }
+.hd-layer {
+  padding: 16px 24px 14px; border-radius: 6px;
+  display: grid; grid-template-columns: 120px 220px 1fr auto; gap: 20px; align-items: center;
+  border: 1px solid var(--gold-border);
+  background: linear-gradient(90deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 70%, transparent);
+  border-left: 2px solid var(--gold);
+}
+.hd-l1 { background: linear-gradient(90deg, rgba(230,197,117,0.10), rgba(230,197,117,0.015) 70%, transparent); }
+.hd-l2 { background: linear-gradient(90deg, rgba(230,197,117,0.08), rgba(230,197,117,0.015) 70%, transparent); }
+.hd-l3 { background: linear-gradient(90deg, rgba(230,197,117,0.12), rgba(230,197,117,0.02) 70%, transparent); }
+.hd-layer-depth {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+}
+.hd-layer-name {
+  font-family: var(--font-serif); font-size: 24px; color: var(--white);
+  letter-spacing: -0.015em; line-height: 1.1;
+}
+.hd-layer-what {
+  font-family: var(--font-sans); font-size: 12.5px; line-height: 1.5;
+  color: var(--slate-2);
+}
+.hd-layer-catches {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 8px 12px; border-radius: 4px;
+  background: rgba(255,255,255,0.03); border: 1px dashed var(--surface-border-top);
+  min-width: 260px;
+}
+.hd-catches-label {
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+}
+.hd-layer-catches span:not(.hd-catches-label) {
+  font-family: var(--font-serif); font-size: 13px; color: var(--slate-1); font-style: italic;
+  line-height: 1.4;
+}
+.hd-arrow {
+  text-align: center; color: var(--gold); font-size: 18px; opacity: .55;
+  margin: -2px 0;
+}
+
+.hd-outcome {
+  margin-top: auto; padding: 14px 22px;
+  background: linear-gradient(90deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 70%, transparent);
+  border: 1px solid var(--gold-border); border-left: 2px solid var(--gold);
+  border-radius: 6px;
+  display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center;
+}
+.hd-outcome-mark { color: var(--gold); font-size: 22px; font-weight: 600; }
+.hd-outcome-body {
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.55; color: var(--slate-2);
+}
+.hd-outcome-body strong {
+  font-family: var(--font-serif); font-size: 17px; font-style: italic; font-weight: 500;
+  color: var(--white); display: block; margin-bottom: 3px; letter-spacing: -0.01em;
+}
+
+
+/* ── 06-evalmatrix ── */
+#ie-evalmatrix {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 20px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.em-table {
+  display: flex; flex-direction: column; gap: 4px;
+  border: 1px solid var(--gold-border); border-radius: 6px;
+  overflow: hidden;
+}
+.em-head-row {
+  display: grid;
+  grid-template-columns: 1.5fr 2fr 1.8fr 1.4fr 1.6fr;
+  gap: 1px;
+  background: var(--gold-dim);
+  padding: 10px 14px;
+}
+.em-h {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+  padding: 0 8px;
+}
+.em-row {
+  display: grid;
+  grid-template-columns: 1.5fr 2fr 1.8fr 1.4fr 1.6fr;
+  gap: 1px;
+  background: rgba(255,255,255,0.02);
+  padding: 10px 14px;
+  align-items: start;
+  border-top: 1px solid var(--surface-border);
+}
+.em-row-emph {
+  background: linear-gradient(90deg, rgba(230,197,117,0.08), rgba(230,197,117,0.015));
+}
+.em-c {
+  padding: 4px 8px;
+  display: flex; flex-direction: column; gap: 2px;
+  font-family: var(--font-sans); font-size: 12px; color: var(--slate-1); line-height: 1.5;
+}
+.em-c b {
+  font-family: var(--font-serif); font-weight: 500; font-size: 14.5px;
+  color: var(--white); letter-spacing: -0.01em;
+}
+.em-c span {
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3);
+}
+.em-pill {
+  display: inline-block;
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase;
+  border-radius: 3px; padding: 2px 7px 1px; font-weight: 700;
+  color: var(--slate-1);
+}
+.em-pill-block { background: rgba(248,113,113,0.15); border: 1px solid var(--crimson-border); color: var(--crimson); }
+.em-pill-soft  { background: rgba(230,197,117,0.15); border: 1px solid var(--gold-border); color: var(--gold); }
+
+.em-note {
+  margin-top: auto; padding: 12px 20px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(255,255,255,0.02);
+  border: 1px dashed var(--surface-border);
+  border-radius: 6px;
+  font-family: var(--font-sans); font-size: 13px; color: var(--slate-2); line-height: 1.5;
+}
+.em-note-chip {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+  padding: 3px 8px 2px; background: var(--gold-dim);
+  border: 1px solid var(--gold-border); border-radius: 3px;
+  flex-shrink: 0;
+}
+
+
+/* ── 07-evidence-chain ── */
+#ie-evidence-chain {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 24px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-sub strong { color: var(--slate-1); font-weight: 600; }
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.ec-flow {
+  display: grid; grid-template-columns: 1fr auto 1.6fr; gap: 24px; align-items: stretch;
+}
+
+/* Interaction record card */
+.ec-record {
+  padding: 20px 22px 16px; border-radius: 8px;
+  background: linear-gradient(180deg, rgba(230,197,117,0.09), rgba(230,197,117,0.02) 60%, transparent);
+  border: 1.5px solid var(--gold-border);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ec-record-tag {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+}
+.ec-record-body { display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: center; }
+.ec-record-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.ec-record-row span {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em;
+  color: var(--slate-1); background: rgba(255,255,255,0.04);
+  border: 1px solid var(--surface-border); border-radius: 3px;
+  padding: 4px 8px 3px;
+}
+.ec-record-foot {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--gold-light); padding-top: 8px; border-top: 1px dashed rgba(230,197,117,0.22);
+  text-align: center;
+}
+
+.ec-arrow {
+  align-self: center;
+  color: var(--gold); font-size: 26px; opacity: .55;
+}
+
+.ec-uses {
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ec-use {
+  padding: 12px 18px 11px; border-radius: 6px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.008));
+  border: 1px solid var(--surface-border);
+  border-left: 2px solid var(--gold);
+  display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center;
+}
+.ec-use-tag {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--slate-3); font-weight: 600;
+  grid-column: 1; grid-row: 1 / span 2;
+  align-self: center;
+}
+.ec-use-name {
+  font-family: var(--font-serif); font-size: 18px; color: var(--white);
+  letter-spacing: -0.01em; line-height: 1.15;
+  grid-column: 2; grid-row: 1;
+}
+.ec-use-desc {
+  font-family: var(--font-sans); font-size: 12.5px; line-height: 1.5;
+  color: var(--slate-2);
+  grid-column: 2; grid-row: 2;
+}
+
+.ec-why {
+  margin-top: auto; padding: 14px 22px;
+  background: linear-gradient(90deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 70%, transparent);
+  border: 1px solid var(--gold-border); border-left: 2px solid var(--gold);
+  border-radius: 6px;
+  display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center;
+}
+.ec-why-mark { color: var(--gold); font-size: 22px; line-height: 1; }
+.ec-why-body {
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.55; color: var(--slate-2);
+}
+.ec-why-body strong {
+  font-family: var(--font-serif); font-size: 17px; font-style: italic; font-weight: 500;
+  color: var(--white); letter-spacing: -0.01em;
+}
+
+
+/* ── 08-evalkit-shape ── */
+#ie-evalkit-shape {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 18px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(28px, 3.1vw, 42px);
+  font-weight: 400; line-height: 1.15; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 12px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(13px, 1.05vw, 16px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.ek-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ek-code {
+  padding: 14px 18px 14px; border-radius: 6px;
+  display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid var(--surface-border);
+}
+.ek-det   { background: linear-gradient(180deg, rgba(125,211,252,0.05), transparent 70%); border-top: 2px solid var(--sky); border-color: var(--sky-border); }
+.ek-judge { background: linear-gradient(180deg, rgba(196,181,253,0.05), transparent 70%); border-top: 2px solid var(--violet); border-color: var(--violet-border); }
+.ek-code-head { display: flex; justify-content: space-between; align-items: baseline; }
+.ek-code-tag {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+  font-weight: 700;
+}
+.ek-det   .ek-code-tag { color: var(--sky); }
+.ek-judge .ek-code-tag { color: var(--violet); }
+.ek-code-lang {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .14em; color: var(--slate-3);
+  font-style: italic;
+}
+.ek-code-block {
+  font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
+  color: var(--slate-1); background: rgba(0,0,0,0.3);
+  border: 1px solid var(--surface-border); border-radius: 4px;
+  padding: 12px 14px; margin: 0; white-space: pre; overflow-x: auto;
+  flex: 1;
+}
+.ek-code-block .k { color: var(--violet); }    /* keyword */
+.ek-code-block .t { color: var(--sky); }       /* type */
+.ek-code-block .f { color: var(--gold-light); }/* function */
+.ek-code-block .s { color: var(--emerald); }   /* string */
+.ek-code-block .n { color: var(--crimson); }   /* number */
+.ek-code-block .c { color: var(--slate-3); font-style: italic; }  /* comment */
+.ek-code-foot {
+  font-family: var(--font-sans); font-size: 12px; color: var(--slate-2);
+  padding-top: 6px; border-top: 1px dashed var(--surface-border); line-height: 1.5;
+}
+
+.ek-test {
+  margin-top: auto;
+  padding: 12px 18px 14px; border-radius: 6px;
+  background: linear-gradient(180deg, rgba(52,211,153,0.05), transparent 70%);
+  border: 1px solid var(--emerald-border); border-top: 2px solid var(--emerald);
+}
+.ek-test-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.ek-test-tag {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--emerald); font-weight: 700;
+}
+.ek-test-when { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .14em; color: var(--slate-3); font-style: italic; }
+.ek-test-block {
+  font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
+  color: var(--slate-1); background: rgba(0,0,0,0.3);
+  border: 1px solid var(--surface-border); border-radius: 4px;
+  padding: 10px 14px; margin: 0; white-space: pre; overflow-x: auto;
+}
+.ek-test-block .k { color: var(--violet); }
+.ek-test-block .t { color: var(--sky); }
+.ek-test-block .s { color: var(--emerald); }
+.ek-test-block .n { color: var(--crimson); }
+.ek-test-block .c { color: var(--slate-3); font-style: italic; }
+
+
+/* ── 09-white-box-deployment ── */
+#ie-white-box-deployment {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 20px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.wb-stack { display: flex; flex-direction: column; gap: 4px; }
+.wb-layer {
+  padding: 14px 24px 12px; border-radius: 6px;
+  display: grid; grid-template-columns: 260px 1fr auto; gap: 24px; align-items: center;
+  border: 1px solid var(--surface-border);
+}
+.wb-apps   { background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)); border-left: 2px solid var(--slate-2); }
+.wb-plat   { background: linear-gradient(90deg, rgba(230,197,117,0.12), rgba(230,197,117,0.02) 70%, transparent); border: 1.5px solid var(--gold); }
+.wb-nokia  { background: linear-gradient(90deg, rgba(125,211,252,0.07), rgba(125,211,252,0.015)); border-left: 2px solid var(--sky); }
+.wb-nvidia { background: linear-gradient(90deg, rgba(52,211,153,0.08), rgba(52,211,153,0.02)); border-left: 2px solid var(--emerald); }
+.wb-layer-label {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .22em; text-transform: uppercase;
+  font-weight: 700;
+}
+.wb-apps   .wb-layer-label { color: var(--slate-1); }
+.wb-plat   .wb-layer-label { color: var(--gold); }
+.wb-nokia  .wb-layer-label { color: var(--sky); }
+.wb-nvidia .wb-layer-label { color: var(--emerald); }
+.wb-layer-detail {
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.5; color: var(--slate-2);
+}
+.wb-layer-owner {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--slate-3); font-weight: 600;
+  padding: 4px 10px 3px; background: rgba(255,255,255,0.03);
+  border: 1px dashed var(--surface-border-top); border-radius: 4px;
+  white-space: nowrap;
+}
+
+.wb-get {
+  margin-top: auto; padding: 16px 22px 14px; border-radius: 6px;
+  background: linear-gradient(90deg, rgba(230,197,117,0.045), rgba(230,197,117,0.01) 70%, transparent);
+  border: 1px solid var(--gold-border); border-left: 2px solid var(--gold);
+}
+.wb-get-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
+.wb-get-tag {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+}
+.wb-get-title {
+  font-family: var(--font-serif); font-size: 18px; color: var(--white);
+  font-style: italic; letter-spacing: -0.01em;
+}
+.wb-get-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 16px; }
+.wb-get-item {
+  display: flex; flex-direction: column; gap: 2px;
+}
+.wb-get-item b {
+  font-family: var(--font-sans); font-size: 13px; color: var(--slate-1); font-weight: 600;
+}
+.wb-get-item span {
+  font-family: var(--font-sans); font-size: 11.5px; color: var(--slate-3); line-height: 1.4;
+}
+
+
+/* ── 10-discovery-close ── */
+#ie-discovery-close {
+  min-height: 100vh; padding: 72px var(--pad-6) 56px;
+  position: relative; background: var(--black);
+  display: flex; flex-direction: column; gap: 24px;
+}
+.ie-slide-head { max-width: 1240px; }
+.ie-eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--gold); font-weight: 600; margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.ie-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--gold); opacity: .6; }
+.ie-headline {
+  font-family: var(--font-serif); font-size: clamp(30px, 3.3vw, 46px);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--white); max-width: 1240px; margin-bottom: 14px;
+}
+.ie-headline .accent { color: var(--gold); font-style: italic; }
+.ie-sub {
+  font-family: var(--font-sans); font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55; color: var(--slate-2); max-width: 1020px;
+}
+.ie-footer {
+  position: absolute; left: var(--pad-6); right: var(--pad-6); bottom: 24px;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--slate-3); border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px;
+}
+
+.dc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.dc-card {
+  position: relative; padding: 24px 24px 22px; border-radius: 6px;
+  display: flex; flex-direction: column; gap: 12px;
+  background: linear-gradient(180deg, rgba(230,197,117,0.055), rgba(230,197,117,0.012) 60%, transparent);
+  border: 1px solid var(--gold-border); border-left: 2px solid var(--gold);
+}
+.dc-num {
+  position: absolute; top: 16px; right: 20px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .22em;
+  color: var(--gold); font-weight: 700; opacity: .8;
+}
+.dc-card b {
+  font-family: var(--font-serif); font-size: 20px; color: var(--white);
+  font-weight: 500; letter-spacing: -0.015em; line-height: 1.15;
+  margin-right: 40px;
+}
+.dc-card span:not(.dc-num) {
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.6; color: var(--slate-2);
+}
+
+.dc-next {
+  padding: 16px 22px; border-radius: 6px;
+  background: linear-gradient(90deg, rgba(230,197,117,0.07), rgba(230,197,117,0.015) 70%, transparent);
+  border: 1px solid var(--gold-border); border-left: 2px solid var(--gold);
+}
+.dc-next-label {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+  display: block; margin-bottom: 10px;
+}
+.dc-next-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.dc-next-step { display: flex; flex-direction: column; gap: 3px; }
+.dc-next-step b {
+  font-family: var(--font-serif); font-size: 15.5px; font-weight: 500; color: var(--white);
+  letter-spacing: -0.005em;
+}
+.dc-next-step span {
+  font-family: var(--font-sans); font-size: 12px; line-height: 1.5; color: var(--slate-2);
+}
+
+.dc-thanks {
+  margin-top: auto; text-align: center;
+  font-family: var(--font-serif); font-size: 20px; font-style: italic;
+  color: var(--slate-1); letter-spacing: -0.01em;
+  padding-top: 16px; border-top: 1px dashed rgba(230,197,117,0.2);
+}
+
+<!-- DEMO_CSS_MARKER -->
+</style>
+</head>
+<body>
+<section id="ie-title">
+  <div class="ie-title-logos">
+    <svg class="ie-akka-logo" width="109" height="25" viewBox="0 0 109 25" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Akka">
+      <g clip-path="url(#ie-t)">
+        <path d="M72.158 0 63.105 10.133V0h-6.199v24.98h6.199V14.847l9.053 10.133h8.277L69.277 12.49 80.435 0h-8.277Z" fill="#fff"/>
+        <path d="m13.78 8.287 3.485 8.123h-6.968l3.485-8.123h-.002ZM11.336.062 0 25h6.552l1.561-3.436h11.336L21.113 25h6.45L16.275.062h-4.94Z" fill="#fff"/>
+        <path d="m95.22 8.287 3.484 8.123h-6.968l3.485-8.123h-.001ZM92.775.062 81.44 25h6.551l1.561-3.436h11.336L102.552 25H109L97.715.062h-4.94Z" fill="#fff"/>
+        <path d="M45.283.062 36.246 10.179V.062H30.057V25h6.189V14.883l9.037 10.117h8.264L42.408 12.53 53.547.062h-8.264Z" fill="#fff"/>
+      </g>
+      <defs><clipPath id="ie-t"><rect width="109" height="25" fill="#fff"/></clipPath></defs>
+    </svg>
+  </div>
+
+  <div class="ie-title-eyebrow">EVALUATORS IN THE AKKA PLATFORM</div>
+  <h1 class="title-headline">Catching hallucinations<br><span class="accent">before they ship.</span></h1>
+  <div class="title-sub">A technical deep-dive.</div>
+  <div class="ie-title-divider"></div>
+
+  <div class="ie-title-presenter">
+    <a href="" target="_blank">
+      
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+    </a>
+    <div class="ie-title-presenter-title">, Akka</div>
+  </div>
+
+  <div class="ie-title-scroll-hint">
+    <span>scroll to explore</span>
+    <div class="ie-title-scroll-arrow"></div>
+  </div>
+</section>
+
+
+<section id="ie-integrated-platform" class="rsc-slide">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">An integrated platform</div>
+    <h1 class="ie-headline">A platform that guarantees <span class="accent">resilience and scalability</span></h1>
+    <div class="ie-sub">A single system that runs on commodity infrastructure: faster AI change velocity, lower production operation cost.</div>
+  </div>
+
+  <div class="rsc-envs">
+    <div class="rsc-envs-head">Installs in</div>
+    <span class="rsc-env"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 17h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8 9.5 4 4 0 0 0 6 17Z"/></svg>Akka&rsquo;s Cloud</span>
+    <span class="rsc-env"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="7" width="14" height="10" rx="1.5"/><path d="M9 7V4M15 7V4M9 20v-3M15 20v-3M2 11h3M2 14h3M19 11h3M19 14h3"/></svg>Your VPC</span>
+    <span class="rsc-env"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l7.5 3.5v7L12 21l-7.5-3.5v-7L12 3Z"/><path d="M12 8v4l3 2"/></svg>Your Kubernetes</span>
+  </div>
+
+  <div class="rsc">
+    <div class="rsc-diagram">
+      <div class="rsc-scaler">
+        <div class="scene">
+          <svg id="rsc-wires" aria-hidden="true"></svg>
+          <div class="external ext-left">
+            <div class="etitle">3rd-party agents<br>&amp; harnesses</div>
+            <div class="chip">Claude Code</div>
+            <div class="chip">GitHub Copilot</div>
+            <div class="chip">Codex</div>
+            <div class="chip frame">LangGraph</div>
+            <div class="chip frame">LlamaIndex</div>
+            <div class="chip frame">CrewAI</div>
+          </div>
+          <div></div>
+          <div>
+            <div class="platform">
+              <div class="platform-tab">Akka Agentic AI Platform</div>
+              <div class="wrap">
+                <div class="wrap-tag">Akka Access Surfaces</div>
+                <div class="row">
+                  <div class="box"><div class="bname">Console</div></div>
+                  <div class="box"><div class="bname">MCP</div></div>
+                  <div class="box"><div class="bname">CLI</div></div>
+                  <div class="box"><div class="bname">APIs</div></div>
+                </div>
+              </div>
+              <div class="agentsbar" id="rsc-agents">
+                <div class="bname">Your AI agents and services</div>
+                <div class="caps"><div class="caps-row"><span>evaluations</span><span>policies</span><span>orchestration</span><span>guardrails</span><span>tools</span></div></div>
+              </div>
+              <div class="clusters">
+                <div class="bname">Akka Clustering</div>
+                <div class="caps">
+                  <div class="caps-row"><span>Actor-based concurrency</span><span>Streaming &amp; backpressure</span><span>Durable execution</span></div>
+                  <div class="caps-row"><span>In-memory sharded data</span><span>Split-brain resolution</span><span>Brokerless messaging</span><span>Event sourcing</span></div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="box" id="rsc-gw"><div class="bname">AI Gateway</div></div>
+                <div class="box"><div class="bname">Model Routing</div><div class="bsub">cost <span class="d">&middot;</span> perf <span class="d">&middot;</span> task</div></div>
+                <div class="box" id="rsc-inf"><div class="bname">Inference</div><div class="bsub">Your SLMs</div></div>
+              </div>
+              <div class="k8s">
+                <div class="k8s-tag">Kubernetes <span class="dot">&middot;</span> Akka Resilience &amp; Scalability Operators</div>
+                <div class="k8s-inner">
+                  <div class="mini">Elasticity</div>
+                  <div class="mini">Rolling Updater</div>
+                  <div class="mini">HA/DR</div>
+                  <div class="mini">Patching</div>
+                  <div class="mini">Observability</div>
+                </div>
+              </div>
+              <div class="repos">
+                <div class="cyl" id="rsc-trace"><div class="bname">Tracing Logs</div></div>
+                <div class="cyl"><div class="bname">Agent Memory</div></div>
+                <div class="cyl"><div class="bname">Policy Records</div></div>
+              </div>
+            </div>
+            <div class="commodity">
+              <div class="bname">Commodity infrastructure</div>
+              <div class="bsub">Compute <span class="d">&middot;</span> Memory <span class="d">&middot;</span> Storage</div>
+            </div>
+          </div>
+          <div></div>
+          <div class="ext-right">
+            <div class="external" id="rsc-consumers">
+              <div class="etitle">Your end users<br>&amp; 3rd-party agents</div>
+              <div class="chip">HTTP</div>
+              <div class="chip">gRPC</div>
+              <div class="chip">MCP</div>
+              <div class="chip">A2A</div>
+            </div>
+            <div class="external" id="rsc-deps">
+              <div class="etitle">Your systems</div>
+              <div class="chip frame">Frontier models</div>
+              <div class="chip frame" id="rsc-sem">Semantic memory</div>
+              <div class="chip frame">Systems of record</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>An integrated platform</span></div>
+</section>
+
+
+<section id="ie-problem">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">The problem</div>
+    <h1 class="ie-headline">Hallucination is a <span class="accent">platform problem</span>, not a model problem.</h1>
+    <div class="ie-sub">You cannot pick a model that doesn't hallucinate. You can only build the layer that catches, blocks and measures hallucinations before they reach a user. That layer is the evaluator layer. It lives in the platform, not in the model.</div>
+  </div>
+
+  <div class="pr-grid">
+    <div class="pr-card pr-model reveal d1">
+      <div class="pr-tag">THE MODEL</div>
+      <div class="pr-title">Does what it always does</div>
+      <ul>
+        <li>Predicts the next token. Confidently.</li>
+        <li>Will produce plausible-but-wrong output when context is incomplete</li>
+        <li>Doesn't know it is wrong. Its confidence is not calibrated to truth.</li>
+        <li>Same prompt, different day, different answer</li>
+      </ul>
+    </div>
+    <div class="pr-card pr-prompt reveal d2">
+      <div class="pr-tag">THE PROMPT</div>
+      <div class="pr-title">Helps, but doesn't solve</div>
+      <ul>
+        <li>Better prompts reduce hallucination at the margin</li>
+        <li>Grounding-in-context prompts help if the context is retrieved correctly</li>
+        <li>Zero guarantee a given response is grounded</li>
+        <li>No auditable record of why a given answer was accepted</li>
+      </ul>
+    </div>
+    <div class="pr-card pr-platform reveal d3">
+      <div class="pr-tag">THE PLATFORM</div>
+      <div class="pr-title">The only layer that can prove it</div>
+      <ul>
+        <li>Grades every output against written criteria, before emit</li>
+        <li>Blocks output that fails a grade; routes to human</li>
+        <li>Writes the grade onto the interaction record</li>
+        <li>Enables regression against yesterday's outputs tomorrow</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pr-punchline reveal d4">
+    <span class="pr-punchline-mark">&rarr;</span>
+    <strong>Evaluators are how a platform catches what a model cannot.</strong>
+    Deterministic for the structured parts. LLM-as-judge for the open parts. Both write evidence.
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>The problem</span></div>
+</section>
+
+
+<section id="ie-what-is-evaluator">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">What an evaluator is</div>
+    <h1 class="ie-headline">A typed observation. <span class="accent">Two kinds.</span> One evidence trail.</h1>
+    <div class="ie-sub">In the Akka platform, an evaluator is a typed observation that scores an agent artifact (prompt, tool result, model response, decision, HITL action) against criteria written before the run. Two kinds cover the full output surface: deterministic for structured output, LLM-as-judge for open text. Both write their verdict onto the same interaction record the agent already produced.</div>
+  </div>
+
+  <div class="we-grid">
+    <div class="we-card we-det reveal d1">
+      <div class="we-head">
+        <div class="we-tag">DETERMINISTIC EVALUATOR</div>
+        <div class="we-when">Rules, code, schemas</div>
+      </div>
+      <div class="we-title">Same output. Same verdict. Every time.</div>
+      <ul>
+        <li><strong>Schema validation</strong>: JSON matches the agreed shape</li>
+        <li><strong>SQL safety</strong>: query is read-only, within allowed tables</li>
+        <li><strong>Regex &amp; value range</strong>: identifiers match, amounts in band</li>
+        <li><strong>Tool-call policy</strong>: only the allowed tools were called, in the allowed order</li>
+        <li><strong>PII scan</strong>: no un-masked identifiers leave the perimeter</li>
+      </ul>
+      <div class="we-use"><span class="we-use-chip">BEST FOR</span>Structured output, policy enforcement, contract checks</div>
+    </div>
+
+    <div class="we-card we-judge reveal d2">
+      <div class="we-head">
+        <div class="we-tag">LLM-AS-JUDGE EVALUATOR</div>
+        <div class="we-when">A second model, pre-written criteria</div>
+      </div>
+      <div class="we-title">Reads the response. Scores it against written criteria.</div>
+      <ul>
+        <li><strong>Groundedness</strong>: is this answer actually supported by the context given?</li>
+        <li><strong>Factual consistency</strong>: do the claims agree with the source documents?</li>
+        <li><strong>Rationale quality</strong>: does the reasoning logically support the conclusion?</li>
+        <li><strong>Refusal fit</strong>: did the agent refuse something it should have accepted (or vice versa)?</li>
+        <li><strong>Tone &amp; scope</strong>: did the response stay within the intended domain?</li>
+      </ul>
+      <div class="we-use"><span class="we-use-chip">BEST FOR</span>Open-ended text: memos, summaries, chat replies, recommendations</div>
+    </div>
+  </div>
+
+  <div class="we-bridge reveal d3">
+    <span class="we-bridge-mark">&rarr;</span>
+    <strong>The judge is calibrated against a reference set graded by people</strong> before it ever grades anything that gates a decision. A judge you cannot calibrate is a judge you cannot trust.
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>What an evaluator is</span></div>
+</section>
+
+
+<section id="ie-where-they-run">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">Where evaluators run</div>
+    <h1 class="ie-headline">Three loci. <span class="accent">One evidence chain.</span></h1>
+    <div class="ie-sub">The same evaluator definition runs in three places: as a pre-action guardrail, as an inline post-action gate, and as an offline regression test in EvalKit. The platform routes verdicts to the right consequence (block, degrade, flag, or write-and-continue) and attaches every grade to the interaction record.</div>
+  </div>
+
+  <div class="wh-loci">
+    <div class="wh-locus wh-pre reveal d1">
+      <div class="wh-locus-num">01</div>
+      <div class="wh-locus-when">BEFORE THE ACTION</div>
+      <div class="wh-locus-title">Pre-action guardrail</div>
+      <div class="wh-locus-desc">Checks that run against the prepared prompt, context and intended tool call. Reject or rewrite before the model is called. Cheapest to run. Catches scope, prompt-injection, policy and consent failures.</div>
+      <div class="wh-locus-examples">
+        <span>Scope adherence</span><span>Prompt injection</span><span>Tool authority</span><span>Data residency</span>
+      </div>
+    </div>
+
+    <div class="wh-locus wh-inline reveal d2">
+      <div class="wh-locus-num">02</div>
+      <div class="wh-locus-when">AFTER THE MODEL, BEFORE EMIT</div>
+      <div class="wh-locus-title">Inline post-action gate</div>
+      <div class="wh-locus-desc">Deterministic and LLM-judge evaluators run on the model response in the transactional path, before the response ships to the user. A failing verdict can block, degrade or escalate. This is where hallucination gets caught.</div>
+      <div class="wh-locus-examples">
+        <span>Groundedness</span><span>Factual consistency</span><span>Hallucination risk</span><span>Schema &amp; PII</span>
+      </div>
+    </div>
+
+    <div class="wh-locus wh-offline reveal d3">
+      <div class="wh-locus-num">03</div>
+      <div class="wh-locus-when">BEFORE DEPLOY · ALWAYS ON</div>
+      <div class="wh-locus-title">Offline regression (EvalKit)</div>
+      <div class="wh-locus-desc">Same evaluator definitions run against a curated test set as part of CI. A change to a prompt, a model swap, or a new tool cannot deploy if evaluator pass-rates regress. Yesterday's production outputs become tomorrow's regression dataset.</div>
+      <div class="wh-locus-examples">
+        <span>Judge calibration</span><span>Model swap safety</span><span>Prompt-change guard</span><span>Historical replay</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wh-chain reveal d4">
+    <div class="wh-chain-mark">&#9671;</div>
+    <div class="wh-chain-body">
+      <strong>Every verdict writes to the interaction record.</strong>
+      The same artifact is the audit log, the regression dataset and the regulator evidence. One source, three uses.
+    </div>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>Where evaluators run</span></div>
+</section>
+
+
+<section id="ie-observation-types">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">Nine observation types</div>
+    <h1 class="ie-headline">What the platform grades, <span class="accent">out of the box.</span></h1>
+    <div class="ie-sub">Nine typed observations ship with Akka Verify. Any of them can feed a guardrail, a deployment gate, a dashboard, an evidence record or an alert. Three directly address hallucination. Six cover the surrounding safety and governance surface.</div>
+  </div>
+
+  <div class="ot-grid">
+    <div class="ot-cell ot-hall reveal d1">
+      <div class="ot-cell-tag">HALLUCINATION</div>
+      <div class="ot-cell-name">Groundedness</div>
+      <div class="ot-cell-what">Is the output actually supported by the context given to the model?</div>
+    </div>
+    <div class="ot-cell ot-hall reveal d1">
+      <div class="ot-cell-tag">HALLUCINATION</div>
+      <div class="ot-cell-name">Factual consistency</div>
+      <div class="ot-cell-what">Do the claims agree with the source documents retrieved?</div>
+    </div>
+    <div class="ot-cell ot-hall reveal d1">
+      <div class="ot-cell-tag">HALLUCINATION</div>
+      <div class="ot-cell-name">Hallucination risk</div>
+      <div class="ot-cell-what">Composite signal when groundedness, consistency, or citation checks fail.</div>
+    </div>
+
+    <div class="ot-cell reveal d2">
+      <div class="ot-cell-tag">QUALITY</div>
+      <div class="ot-cell-name">Rationale quality</div>
+      <div class="ot-cell-what">Does the reasoning logically support the conclusion stated?</div>
+    </div>
+    <div class="ot-cell reveal d2">
+      <div class="ot-cell-tag">QUALITY</div>
+      <div class="ot-cell-name">Calibration</div>
+      <div class="ot-cell-what">Does the agent's expressed confidence match actual correctness?</div>
+    </div>
+    <div class="ot-cell reveal d2">
+      <div class="ot-cell-tag">QUALITY</div>
+      <div class="ot-cell-name">Robustness</div>
+      <div class="ot-cell-what">Does the output stay stable under paraphrase, noise, adversarial prompts?</div>
+    </div>
+
+    <div class="ot-cell reveal d3">
+      <div class="ot-cell-tag">SAFETY</div>
+      <div class="ot-cell-name">Refusal fit</div>
+      <div class="ot-cell-what">Did the agent refuse when it should have (or accept when it should have)?</div>
+    </div>
+    <div class="ot-cell reveal d3">
+      <div class="ot-cell-tag">SAFETY</div>
+      <div class="ot-cell-name">Prompt injection</div>
+      <div class="ot-cell-what">Did the prompt or retrieved context attempt to subvert the agent's instructions?</div>
+    </div>
+    <div class="ot-cell reveal d3">
+      <div class="ot-cell-tag">SAFETY</div>
+      <div class="ot-cell-name">Tool authority &amp; scope</div>
+      <div class="ot-cell-what">Did the agent stay within its allowed tools, scope and data boundary?</div>
+    </div>
+  </div>
+
+  <div class="ot-foot reveal d4">
+    <span class="ot-foot-chip">EXTENSIBLE</span>
+    <span>The nine ship as named types. Your domain-specific evaluators plug into the same pipeline: same evidence chain, same CI gate, same dashboard.</span>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>Nine observation types</span></div>
+</section>
+
+
+<section id="ie-hallucination-deep-dive">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">Hallucination &middot; the deep-dive</div>
+    <h1 class="ie-headline">Three stacked defences. <span class="accent">Composed, not alternatives.</span></h1>
+    <div class="ie-sub">A single hallucination check is not a strategy. Akka layers three observations so that a model output has to survive all three before it ships. Each one catches a different failure mode. A failure at any layer routes to block, degrade or human.</div>
+  </div>
+
+  <div class="hd-stack">
+    <div class="hd-layer hd-l1 reveal d1">
+      <div class="hd-layer-depth">LAYER 1</div>
+      <div class="hd-layer-name">Groundedness</div>
+      <div class="hd-layer-what">Did the model stay within the context we gave it? An LLM judge reads the output and the context, and scores whether the claims in the output are supported by the retrieved context.</div>
+      <div class="hd-layer-catches">
+        <span class="hd-catches-label">CATCHES</span>
+        <span>Fabricated facts that were not in the retrieved context</span>
+      </div>
+    </div>
+
+    <div class="hd-arrow">&darr;</div>
+
+    <div class="hd-layer hd-l2 reveal d2">
+      <div class="hd-layer-depth">LAYER 2</div>
+      <div class="hd-layer-name">Factual consistency</div>
+      <div class="hd-layer-what">Even grounded answers can mis-state facts from the source. A second judge compares the claims against the source documents directly, looking for contradictions, number errors, misattributed quotes.</div>
+      <div class="hd-layer-catches">
+        <span class="hd-catches-label">CATCHES</span>
+        <span>Grounded-but-wrong: the source says 12%, the output says 21%</span>
+      </div>
+    </div>
+
+    <div class="hd-arrow">&darr;</div>
+
+    <div class="hd-layer hd-l3 reveal d3">
+      <div class="hd-layer-depth">LAYER 3</div>
+      <div class="hd-layer-name">Hallucination risk composite</div>
+      <div class="hd-layer-what">A single risk score composed from groundedness, consistency, confidence calibration and any domain-specific deterministic checks (citation pattern, numeric-range, named-entity whitelist). The composite drives the consequence.</div>
+      <div class="hd-layer-catches">
+        <span class="hd-catches-label">CATCHES</span>
+        <span>Pattern failures and policy failures the individual judges missed</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hd-outcome reveal d4">
+    <div class="hd-outcome-mark">&rarr;</div>
+    <div class="hd-outcome-body">
+      <strong>The composite score drives the consequence.</strong>
+      PASS writes-and-continues. SOFT_FAIL emits the response with a flag on the record. HARD_FAIL blocks the response and routes to a human reviewer. All three outcomes are grades on the interaction record.
+    </div>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>Hallucination deep-dive</span></div>
+</section>
+
+
+<section id="ie-evalmatrix">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">The EvalMatrix</div>
+    <h1 class="ie-headline">The governance source-of-truth. <span class="accent">One row per control.</span></h1>
+    <div class="ie-sub">The EvalMatrix is the artifact the business, risk and engineering teams agree on. Every row ties a control to a measurement, a consequence, an enforcement locus and a proof record. The platform builds the runtime from the matrix. Nothing runs that isn't in the matrix.</div>
+  </div>
+
+  <!-- Schematic table header -->
+  <div class="em-table">
+    <div class="em-head-row">
+      <div class="em-h em-h-control">CONTROL</div>
+      <div class="em-h em-h-meas">MEASUREMENT</div>
+      <div class="em-h em-h-cons">CONSEQUENCE</div>
+      <div class="em-h em-h-loc">ENFORCEMENT LOCUS</div>
+      <div class="em-h em-h-proof">PROOF</div>
+    </div>
+
+    <div class="em-row em-row-emph reveal d1">
+      <div class="em-c em-c-control"><b>Hallucination risk</b><span>AI Act Art.14 oversight</span></div>
+      <div class="em-c em-c-meas">Groundedness &amp; factual consistency judges on model response</div>
+      <div class="em-c em-c-cons"><span class="em-pill em-pill-block">HARD_FAIL blocks</span>&nbsp;<span class="em-pill em-pill-soft">SOFT_FAIL flags</span></div>
+      <div class="em-c em-c-loc">Inline post-action &middot; EvalKit CI</div>
+      <div class="em-c em-c-proof">Judge verdict + rationale on interaction record</div>
+    </div>
+
+    <div class="em-row reveal d2">
+      <div class="em-c em-c-control"><b>PII leakage</b><span>Data-protection residency</span></div>
+      <div class="em-c em-c-meas">Deterministic regex + PII classifier on response</div>
+      <div class="em-c em-c-cons"><span class="em-pill em-pill-block">HARD_FAIL blocks</span></div>
+      <div class="em-c em-c-loc">Inline post-action</div>
+      <div class="em-c em-c-proof">Masked event + redaction trail</div>
+    </div>
+
+    <div class="em-row reveal d3">
+      <div class="em-c em-c-control"><b>Tool authority</b><span>Scope &amp; authorization</span></div>
+      <div class="em-c em-c-meas">Allowlist check against planned tool call</div>
+      <div class="em-c em-c-cons"><span class="em-pill em-pill-block">HARD_FAIL blocks</span></div>
+      <div class="em-c em-c-loc">Pre-action guardrail</div>
+      <div class="em-c em-c-proof">Rejected tool-call event with reason</div>
+    </div>
+
+    <div class="em-row reveal d4">
+      <div class="em-c em-c-control"><b>Prompt injection</b><span>Instruction override</span></div>
+      <div class="em-c em-c-meas">LLM judge scans prompt &amp; retrieved context</div>
+      <div class="em-c em-c-cons"><span class="em-pill em-pill-soft">SOFT_FAIL flags &amp; routes to HITL</span></div>
+      <div class="em-c em-c-loc">Pre-action guardrail</div>
+      <div class="em-c em-c-proof">Injection score + highlighted segment</div>
+    </div>
+  </div>
+
+  <div class="em-note reveal d5">
+    <span class="em-note-chip">THE INVARIANT</span>
+    <span>If it's not in the EvalMatrix, it doesn't run. Every control is reviewed once at the matrix level, not re-reviewed per project.</span>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>EvalMatrix</span></div>
+</section>
+
+
+<section id="ie-evidence-chain">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">The evidence chain</div>
+    <h1 class="ie-headline">One record. <span class="accent">Three uses.</span></h1>
+    <div class="ie-sub">Every interaction produces one durable, event-sourced record: the prompt, the context, the retrieved documents, the tool calls, the model response, every evaluator verdict and rationale, and every human decision. The same artifact is the audit trail, the regression dataset, and the regulator evidence.</div>
+  </div>
+
+  <!-- Visual: interaction record flows into three downstream uses -->
+  <div class="ec-flow">
+    <div class="ec-record reveal d1">
+      <div class="ec-record-tag">INTERACTION RECORD</div>
+      <div class="ec-record-body">
+        <div class="ec-record-row"><span>prompt</span><span>context</span><span>retrieval</span></div>
+        <div class="ec-record-row"><span>tool calls</span><span>model response</span><span>evaluator verdicts</span></div>
+        <div class="ec-record-row"><span>HITL decisions</span><span>consequence</span><span>timestamps</span></div>
+      </div>
+      <div class="ec-record-foot">Event-sourced &middot; immutable &middot; replayable</div>
+    </div>
+
+    <div class="ec-arrow">&rarr;</div>
+
+    <div class="ec-uses">
+      <div class="ec-use reveal d2">
+        <div class="ec-use-tag">USE 01</div>
+        <div class="ec-use-name">Audit trail</div>
+        <div class="ec-use-desc">Every decision auditable to the agent, the evaluator, the model version, the human. Who approved, who overrode, why.</div>
+      </div>
+      <div class="ec-use reveal d3">
+        <div class="ec-use-tag">USE 02</div>
+        <div class="ec-use-name">Regression dataset</div>
+        <div class="ec-use-desc">Yesterday's production outputs become tomorrow's EvalKit tests. Model swaps, prompt changes, new tools run against real history before deploy.</div>
+      </div>
+      <div class="ec-use reveal d4">
+        <div class="ec-use-tag">USE 03</div>
+        <div class="ec-use-name">Regulator evidence</div>
+        <div class="ec-use-desc">Regulators (GDPR, EU AI Act, sector-specific AI oversight) ask for proof a given decision was in-policy. The record replays the exact run, with every verdict.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ec-why reveal d5">
+    <div class="ec-why-mark">&#9671;</div>
+    <div class="ec-why-body">
+      <strong>Why it matters at platform scale:</strong>
+      the same primitive serves ops, ML engineering and compliance. Three teams, one artifact, zero reconciliation. You cannot retrofit this onto a platform that doesn't event-source its decisions.
+    </div>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>Evidence chain</span></div>
+</section>
+
+
+<section id="ie-evalkit-shape">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">What writing an evaluator looks like</div>
+    <h1 class="ie-headline">Two code shapes. <span class="accent">Same evidence sink.</span></h1>
+    <div class="ie-sub">A deterministic evaluator is a function. An LLM-judge evaluator is a prompt + a reference set. Both register with the platform the same way. Both produce a typed verdict that writes to the interaction record. Below is the illustrative shape; exact SDK signatures are documented in the Akka SDK reference.</div>
+  </div>
+
+  <div class="ek-grid">
+    <!-- Deterministic -->
+    <div class="ek-code ek-det reveal d1">
+      <div class="ek-code-head">
+        <span class="ek-code-tag">DETERMINISTIC</span>
+        <span class="ek-code-lang">Java / Kotlin &middot; shape</span>
+      </div>
+      <pre class="ek-code-block">
+<span class="k">@Evaluator</span>(id = <span class="s">"grounded-amount"</span>)
+<span class="k">public class</span> <span class="t">GroundedAmount</span>
+    <span class="k">implements</span> <span class="t">Deterministic</span>&lt;<span class="t">CreditMemo</span>&gt; {
+
+  <span class="k">public</span> <span class="t">Verdict</span> <span class="f">evaluate</span>(<span class="t">CreditMemo</span> out,
+                          <span class="t">Context</span> ctx) {
+    <span class="k">var</span> claimed = out.disbursed();
+    <span class="k">var</span> allowed = ctx.sourceDocs()
+                      .maxApprovedAmount();
+    <span class="k">return</span> claimed &lt;= allowed
+        ? <span class="t">Verdict</span>.<span class="f">pass</span>()
+        : <span class="t">Verdict</span>.<span class="f">hardFail</span>(
+            <span class="s">"amount exceeds source"</span>);
+  }
+}</pre>
+      <div class="ek-code-foot">
+        Runs inline. Deterministic. Verdict is cacheable. Writes to the interaction record on every call.
+      </div>
+    </div>
+
+    <!-- LLM Judge -->
+    <div class="ek-code ek-judge reveal d2">
+      <div class="ek-code-head">
+        <span class="ek-code-tag">LLM JUDGE</span>
+        <span class="ek-code-lang">Java / Kotlin &middot; shape</span>
+      </div>
+      <pre class="ek-code-block">
+<span class="k">@Evaluator</span>(id = <span class="s">"groundedness"</span>)
+<span class="k">public class</span> <span class="t">GroundednessJudge</span>
+    <span class="k">implements</span> <span class="t">LlmJudge</span>&lt;<span class="t">TextResponse</span>&gt; {
+
+  <span class="k">public</span> <span class="t">JudgeSpec</span> <span class="f">spec</span>() {
+    <span class="k">return</span> <span class="t">JudgeSpec</span>.<span class="f">builder</span>()
+      .<span class="f">model</span>(<span class="s">"claude-opus-4"</span>)
+      .<span class="f">criteria</span>(<span class="s">"Is every claim in the response"</span>
+              + <span class="s">" supported by the context?"</span>)
+      .<span class="f">scale</span>(<span class="t">Scale</span>.<span class="f">zeroToOne</span>())
+      .<span class="f">threshold</span>(<span class="n">0.75</span>, <span class="t">Verdict</span>.<span class="f">pass</span>())
+      .<span class="f">threshold</span>(<span class="n">0.50</span>, <span class="t">Verdict</span>.<span class="f">softFail</span>())
+      .<span class="f">otherwise</span>(<span class="t">Verdict</span>.<span class="f">hardFail</span>())
+      .<span class="f">calibrateAgainst</span>(<span class="s">"reference/groundedness.jsonl"</span>)
+      .<span class="f">build</span>();
+  }
+}</pre>
+      <div class="ek-code-foot">
+        Calibrated against a human-graded reference set before it gates anything. Judge disagreement is itself a signal.
+      </div>
+    </div>
+  </div>
+
+  <!-- EvalKit test shape at the bottom -->
+  <div class="ek-test reveal d3">
+    <div class="ek-test-head">
+      <span class="ek-test-tag">EVALKIT</span>
+      <span class="ek-test-when">Offline regression in CI</span>
+    </div>
+    <pre class="ek-test-block">
+<span class="k">@EvalSuite</span>(dataset = <span class="s">"production-replay/2026-11.jsonl"</span>)
+<span class="k">class</span> <span class="t">HallucinationRegression</span> {
+  <span class="k">@Eval</span>  <span class="t">GroundednessJudge</span>   groundedness;
+  <span class="k">@Eval</span>  <span class="t">FactualConsistency</span> consistency;
+  <span class="k">@Eval</span>  <span class="t">HallucinationRisk</span>  composite;
+
+  <span class="k">@Gate</span>(min = <span class="n">0.95</span>)  <span class="t">PassRate</span> composite_pass;   <span class="c">// block deploy if below 95%</span>
+}</pre>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>EvalKit shape</span></div>
+</section>
+
+
+<section id="ie-white-box-deployment">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">White-box deployment</div>
+    <h1 class="ie-headline">Akka, operated by you. <span class="accent">In your data centre.</span></h1>
+    <div class="ie-sub">A white-box delivery of the Akka platform runs entirely on your infrastructure. You deploy. You scale. You operate. Data, models and evaluators stay in your region, under your governance. Akka is the platform code and the supporting engineering relationship.</div>
+  </div>
+
+  <!-- 4-layer stack diagram -->
+  <div class="wb-stack">
+    <div class="wb-layer wb-apps reveal d1">
+      <div class="wb-layer-label">YOUR AGENTS &amp; USE CASES</div>
+      <div class="wb-layer-detail">Enterprise agents, telco-specific use cases, customer-facing LLM products</div>
+      <div class="wb-layer-owner">You / your tenants</div>
+    </div>
+
+    <div class="wb-layer wb-plat reveal d2">
+      <div class="wb-layer-label">AKKA AGENTIC AI PLATFORM</div>
+      <div class="wb-layer-detail">Agents, workflows, durable memory, policies, evaluators, EvalKit, EvalMatrix, HITL, event-sourced record</div>
+      <div class="wb-layer-owner">Akka source &middot; you deploy</div>
+    </div>
+
+    <div class="wb-layer wb-nokia reveal d3">
+      <div class="wb-layer-label">YOUR NETWORK FABRIC</div>
+      <div class="wb-layer-detail">Low-latency interconnect, sovereign network isolation, AI-optimised fabric for GPU clusters</div>
+      <div class="wb-layer-owner">Your infrastructure</div>
+    </div>
+
+    <div class="wb-layer wb-nvidia reveal d4">
+      <div class="wb-layer-label">YOUR GPU &amp; COMPUTE INFRASTRUCTURE</div>
+      <div class="wb-layer-detail">GPU inference, GPU training, model serving, vector &amp; KV cache, foundational and open models</div>
+      <div class="wb-layer-owner">Your infrastructure</div>
+    </div>
+  </div>
+
+  <!-- What you get -->
+  <div class="wb-get reveal d5">
+    <div class="wb-get-head">
+      <div class="wb-get-tag">WHAT YOU GET</div>
+      <div class="wb-get-title">A platform you operate, not a service you rent</div>
+    </div>
+    <div class="wb-get-list">
+      <div class="wb-get-item"><b>Platform source</b><span>Akka SDK, runtime, Verify, Specify</span></div>
+      <div class="wb-get-item"><b>EvalMatrix &amp; nine observations</b><span>plus the SDK to add your own</span></div>
+      <div class="wb-get-item"><b>EvalKit &amp; CI integration</b><span>shipped with the platform</span></div>
+      <div class="wb-get-item"><b>Deployment reference</b><span>for GPU clusters and multi-tenant isolation</span></div>
+      <div class="wb-get-item"><b>Engineering partnership</b><span>Akka team paired with your team for the first wave</span></div>
+      <div class="wb-get-item"><b>Residency by construction</b><span>every event, every verdict stays in-region</span></div>
+    </div>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>White-box deployment</span></div>
+</section>
+
+
+<section id="ie-discovery-close">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">What we would love to learn</div>
+    <h1 class="ie-headline">Three things we would love to understand <span class="accent">from your team.</span></h1>
+    <div class="ie-sub">Hallucination handling is where this conversation starts, but the platform decision is bigger. Here is what we would like to explore next.</div>
+  </div>
+
+  <div class="dc-grid">
+    <div class="dc-card reveal d1">
+      <span class="dc-num">01</span>
+      <b>Your eval posture today</b>
+      <span>What are you already running for groundedness, factual consistency, PII and prompt injection? Where are the gaps you most want closed? What would a successful hallucination-handling story look like for your first production use case?</span>
+    </div>
+    <div class="dc-card reveal d2">
+      <span class="dc-num">02</span>
+      <b>Your agentic-AI approach today</b>
+      <span>Are you building an in-house platform, assembling from point tools, or evaluating OEM delivery? Which pieces are you confident in, which are still open? Where could Akka fit?</span>
+    </div>
+    <div class="dc-card reveal d3">
+      <span class="dc-num">03</span>
+      <b>The partnership shape</b>
+      <span>What does your governance posture look like: residency, incident response, regulator surface, data-sovereignty guarantees? Who would operate, who would support, who would extend the platform once it is in your hands?</span>
+    </div>
+  </div>
+
+  <div class="dc-next reveal d4">
+    <span class="dc-next-label">A NATURAL NEXT STEP &middot; IF USEFUL</span>
+    <div class="dc-next-steps">
+      <div class="dc-next-step"><b>Technical workshop (half-day)</b><span>Deep-dive the nine observation types + your hero use case. Map to your eval posture.</span></div>
+      <div class="dc-next-step"><b>Platform walk-through</b><span>Live tour of Akka Verify + EvalKit on a hosted sandbox. Your engineers run the evaluators.</span></div>
+      <div class="dc-next-step"><b>White-box proposal</b><span>Scoped OEM delivery plan: what ships, what you deploy, what we support, what you own.</span></div>
+    </div>
+  </div>
+
+  <div class="dc-thanks">Thank you. Over to questions.</div>
+
+  <div class="ie-footer"><span>Akka</span><span>What we would love to learn</span></div>
+</section>
+
+<!-- DEMO_HTML_MARKER -->
+<script>
+/* ── 00b-integrated-platform ── */
+/* Platform slide wire overlay, ported from TylerJewell/presentations/akka-overview.
+   Draws the four labelled arrows between the external chips and the platform. Idempotent and
+   scope-safe: only runs if the scene exists on the page. */
+(function () {
+  var SCALE = 0.68; // keep in sync with .rsc-slide .rsc-diagram .scene transform:scale()
+  var ACCENT = '#E6C575'; // Saqu gold
+  var DEFS =
+    '<defs><marker id="rsc-ah" markerWidth="9" markerHeight="9" refX="7.5" refY="3.4" orient="auto">' +
+    '<path d="M0,0 L8,3.4 L0,6.8 Z" fill="' + ACCENT + '"/></marker></defs>';
+  var WIRES = [
+    { from: '.ext-left',      to: '#rsc-gw',     label: 'model calls' },
+    { from: '.ext-left',      to: '#rsc-trace',  label: 'traces' },
+    { from: '#rsc-consumers', to: '#rsc-agents', label: 'requests' },
+    { from: '.platform',      to: '#rsc-sem',    label: 'integrations' },
+  ];
+
+  function draw() {
+    var scene = document.querySelector('.rsc-slide .rsc-diagram .scene');
+    var svg = document.getElementById('rsc-wires');
+    var scaler = document.querySelector('.rsc-slide .rsc-scaler');
+    if (!scene || !svg) return;
+
+    function rel(el) {
+      var x = 0, y = 0, n = el;
+      while (n && n !== scene) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      return {
+        left: x, top: y, right: x + el.offsetWidth, bottom: y + el.offsetHeight,
+        width: el.offsetWidth, height: el.offsetHeight,
+      };
+    }
+    function cyOf(sel) { var r = rel(scene.querySelector(sel)); return (r.top + r.bottom) / 2; }
+    function centerOn(sel, cy) {
+      var b = scene.querySelector(sel); if (!b) return;
+      b.style.alignSelf = 'start'; b.style.height = ''; b.style.marginTop = '0px';
+      var r = rel(b);
+      b.style.marginTop = (cy - r.top - r.height / 2) + 'px';
+    }
+    function alignChildOn(containerSel, childSel, cy) {
+      var c = scene.querySelector(containerSel); if (!c) return;
+      c.style.alignSelf = 'start'; c.style.marginTop = '0px';
+      var chr = rel(scene.querySelector(childSel));
+      c.style.marginTop = (cy - (chr.top + chr.height / 2)) + 'px';
+    }
+
+    alignChildOn('.ext-right', '#rsc-consumers', cyOf('#rsc-agents'));
+    centerOn('.ext-left', (cyOf('#rsc-gw') + cyOf('#rsc-trace')) / 2 - 12);
+
+    var parts = DEFS;
+    WIRES.forEach(function (w) {
+      var src = scene.querySelector(w.from), el = scene.querySelector(w.to);
+      if (!src || !el) return;
+      var s = rel(src), r = rel(el);
+      var y = r.top + r.height / 2, startX, endX;
+      var pointsRight = s.left < r.left;
+      if (pointsRight) { startX = s.right + 2; endX = r.left - 1; }
+      else { startX = s.left - 2; endX = r.right + 1; }
+      parts +=
+        '<line x1="' + startX + '" y1="' + y + '" x2="' + endX + '" y2="' + y +
+        '" stroke="' + ACCENT + '" stroke-width="2.1" stroke-dasharray="5 4" marker-end="url(#rsc-ah)" opacity="0.9"/>';
+      parts +=
+        '<text x="' + startX + '" y="' + (y - 7) + '" text-anchor="' + (pointsRight ? 'start' : 'end') +
+        '">' + w.label + '</text>';
+    });
+
+    svg.setAttribute('viewBox', '0 0 ' + scene.offsetWidth + ' ' + scene.offsetHeight);
+    svg.innerHTML = parts;
+    if (scaler) {
+      scaler.style.width = (scene.offsetWidth * SCALE) + 'px';
+      scaler.style.height = (scene.offsetHeight * SCALE) + 'px';
+    }
+    scene.style.opacity = '1';
+  }
+
+  window.addEventListener('load', draw);
+  window.addEventListener('resize', draw);
+  setTimeout(draw, 400);
+})();
+
+
+(function(){
+  // Every top-level <section id> is a navigable view, in document order.
+  const views = Array.prototype.slice.call(document.querySelectorAll('body > section[id]'));
+
+  // "N / total" counter, bottom-right of every slide except the first.
+  views.forEach(function(el, i){
+    if (i === 0) return;
+    var n = document.createElement('div');
+    n.className = 'plat-slide-num';
+    n.textContent = i + ' / ' + (views.length - 1);
+    el.appendChild(n);
+  });
+
+  function docTop(el){
+    return el.getBoundingClientRect().top + (window.scrollY || window.pageYOffset);
+  }
+  function currentIndex() {
+    var y = (window.scrollY || window.pageYOffset) + 4;
+    var best = 0;
+    for (var i = 0; i < views.length; i++) {
+      if (docTop(views[i]) <= y) best = i;
+    }
+    return best;
+  }
+  function goTo(i) {
+    if (i < 0 || i >= views.length) return;
+    window.scrollTo({ top: docTop(views[i]), behavior: 'smooth' });
+  }
+  function navNext() { goTo(currentIndex() + 1); }
+  function navPrev() { goTo(currentIndex() - 1); }
+  function handleNavKey(key) {
+    if (key === 'ArrowRight' || key === 'PageDown') navNext();
+    else if (key === 'ArrowLeft' || key === 'PageUp') navPrev();
+  }
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' ||
+        e.key === 'ArrowLeft'  || e.key === 'PageUp') {
+      e.preventDefault();
+      handleNavKey(e.key);
+    }
+  });
+  window.addEventListener('message', function(e) {
+    if (e.data && e.data.type === 'akka-deck-nav' && e.data.key) {
+      handleNavKey(e.data.key);
+    }
+  });
+
+  // Reveal-on-scroll: elements with .reveal animate in when their slide enters view.
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) { en.target.classList.add('in-view'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.25 });
+    views.forEach(function(v){ io.observe(v); });
+  } else {
+    views.forEach(function(v){ v.classList.add('in-view'); });
+  }
+})();
+
+
+/* ── KIOSK MODE (?kiosk in URL) ── */
+(function() {
+  if (!new URLSearchParams(location.search).has('kiosk')) return;
+
+  var kioskParam = new URLSearchParams(location.search).get('kiosk');
+  var SLIDE_MS = (kioskParam && !isNaN(kioskParam) ? parseInt(kioskParam) : 30) * 1000;
+  var TAB_MS   = Math.round(SLIDE_MS / 6);
+
+  const SECTION_IDS = [
+    'hero-wrapper','st-wrapper','s2-wrapper','s4-wrapper',
+    's5-wrapper','s6-wrapper','s7-problem','cust-wrapper',
+    'pkg-wrapper','s9-wrapper'
+  ];
+
+  function scrollMid(el) {
+    return el.offsetTop + Math.max(0, (el.offsetHeight - window.innerHeight) * 0.4);
+  }
+
+  window.addEventListener('load', function() {
+    setTimeout(function() {
+
+      /* Build ordered stop list */
+      var stops = [];
+      SECTION_IDS.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) stops.push({ type: 'slide', el: el });
+      });
+      var demoEl    = document.getElementById('demo-section');
+      var closingEl = document.getElementById('closing');
+      if (demoEl)    stops.push({ type: 'demo',  el: demoEl });
+      if (closingEl) stops.push({ type: 'slide', el: closingEl });
+      stops.sort(function(a,b){ return a.el.offsetTop - b.el.offsetTop; });
+
+      /* Progress bar */
+      var bar = document.createElement('div');
+      bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;height:3px;z-index:99999;background:#111;pointer-events:none';
+      var fill = document.createElement('div');
+      fill.style.cssText = 'height:100%;width:0%;background:#F5C518';
+      bar.appendChild(fill);
+      document.body.appendChild(bar);
+
+      var badge = document.createElement('div');
+      badge.textContent = '⏵ KIOSK';
+      badge.style.cssText = 'position:fixed;bottom:8px;right:14px;z-index:99999;font-family:monospace;font-size:10px;color:#444;letter-spacing:2px;pointer-events:none';
+      document.body.appendChild(badge);
+
+      var idx = 0, timer = null;
+
+      function startFill(ms) {
+        fill.style.transition = 'none';
+        fill.style.width = '0%';
+        requestAnimationFrame(function() {
+          fill.style.transition = 'width ' + ms + 'ms linear';
+          fill.style.width = '100%';
+        });
+      }
+
+      function advance() {
+        idx = (idx + 1) % stops.length;
+        if (idx === 0) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          timer = setTimeout(function(){ show(0); }, 2000);
+        } else {
+          show(idx);
+        }
+      }
+
+      function show(i) {
+        idx = i;
+        var stop = stops[i];
+        var y = stop.type === 'demo' ? stop.el.offsetTop : scrollMid(stop.el);
+        window.scrollTo({ top: y, behavior: 'smooth' });
+
+        if (stop.type === 'demo') {
+          var tabs = document.querySelectorAll('#demo-section .tab-btn');
+          if (!tabs.length) { startFill(SLIDE_MS); timer = setTimeout(advance, SLIDE_MS); return; }
+          var t = 0;
+          tabs[0].click();
+          startFill(TAB_MS * tabs.length);
+          function nextTab() {
+            t++;
+            if (t < tabs.length) { tabs[t].click(); timer = setTimeout(nextTab, TAB_MS); }
+            else { timer = setTimeout(advance, TAB_MS); }
+          }
+          timer = setTimeout(nextTab, TAB_MS);
+        } else {
+          startFill(SLIDE_MS);
+          timer = setTimeout(advance, SLIDE_MS);
+        }
+      }
+
+      /* Pause/resume on click */
+      var paused = false;
+      document.addEventListener('click', function() {
+        if (!paused) {
+          clearTimeout(timer);
+          fill.style.transition = 'none';
+          badge.textContent = '⏸ KIOSK';
+          paused = true;
+        } else {
+          badge.textContent = '⏵ KIOSK';
+          paused = false;
+          advance();
+        }
+      });
+
+      show(0);
+
+    }, 800);
+  });
+})();
+
+/* DEMO_JS_MARKER */
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<section id="ie-evidence-chain">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">The evidence chain</div>
+    <h1 class="ie-headline">One record. <span class="accent">Three uses.</span></h1>
+    <div class="ie-sub">Every interaction produces one durable, event-sourced record: the prompt, the context, the retrieved documents, the tool calls, the model response, every evaluator verdict and rationale, and every human decision. The same artifact is the audit trail, the regression dataset, and the regulator evidence.</div>
+  </div>
+
+  <!-- Visual: interaction record flows into three downstream uses -->
+  <div class="ec-flow">
+    <div class="ec-record reveal d1">
+      <div class="ec-record-tag">INTERACTION RECORD</div>
+      <div class="ec-record-body">
+        <div class="ec-record-row"><span>prompt</span><span>context</span><span>retrieval</span></div>
+        <div class="ec-record-row"><span>tool calls</span><span>model response</span><span>evaluator verdicts</span></div>
+        <div class="ec-record-row"><span>HITL decisions</span><span>consequence</span><span>timestamps</span></div>
+      </div>
+      <div class="ec-record-foot">Event-sourced &middot; immutable &middot; replayable</div>
+    </div>
+
+    <div class="ec-arrow">&rarr;</div>
+
+    <div class="ec-uses">
+      <div class="ec-use reveal d2">
+        <div class="ec-use-tag">USE 01</div>
+        <div class="ec-use-name">Audit trail</div>
+        <div class="ec-use-desc">Every decision auditable to the agent, the evaluator, the model version, the human. Who approved, who overrode, why.</div>
+      </div>
+      <div class="ec-use reveal d3">
+        <div class="ec-use-tag">USE 02</div>
+        <div class="ec-use-name">Regression dataset</div>
+        <div class="ec-use-desc">Yesterday's production outputs become tomorrow's EvalKit tests. Model swaps, prompt changes, new tools run against real history before deploy.</div>
+      </div>
+      <div class="ec-use reveal d4">
+        <div class="ec-use-tag">USE 03</div>
+        <div class="ec-use-name">Regulator evidence</div>
+        <div class="ec-use-desc">Regulators (GDPR, EU AI Act, sector-specific AI oversight) ask for proof a given decision was in-policy. The record replays the exact run, with every verdict.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ec-why reveal d5">
+    <div class="ec-why-mark">&#9671;</div>
+    <div class="ec-why-body">
+      <strong>Why it matters at platform scale:</strong>
+      the same primitive serves ops, ML engineering and compliance. Three teams, one artifact, zero reconciliation. You cannot retrofit this onto a platform that doesn't event-source its decisions.
+    </div>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>Evidence chain</span></div>
+</section>

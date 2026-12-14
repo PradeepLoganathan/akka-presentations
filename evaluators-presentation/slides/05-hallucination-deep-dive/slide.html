@@ -1,0 +1,53 @@
+<section id="ie-hallucination-deep-dive">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">Hallucination &middot; the deep-dive</div>
+    <h1 class="ie-headline">Three stacked defences. <span class="accent">Composed, not alternatives.</span></h1>
+    <div class="ie-sub">A single hallucination check is not a strategy. Akka layers three observations so that a model output has to survive all three before it ships. Each one catches a different failure mode. A failure at any layer routes to block, degrade or human.</div>
+  </div>
+
+  <div class="hd-stack">
+    <div class="hd-layer hd-l1 reveal d1">
+      <div class="hd-layer-depth">LAYER 1</div>
+      <div class="hd-layer-name">Groundedness</div>
+      <div class="hd-layer-what">Did the model stay within the context we gave it? An LLM judge reads the output and the context, and scores whether the claims in the output are supported by the retrieved context.</div>
+      <div class="hd-layer-catches">
+        <span class="hd-catches-label">CATCHES</span>
+        <span>Fabricated facts that were not in the retrieved context</span>
+      </div>
+    </div>
+
+    <div class="hd-arrow">&darr;</div>
+
+    <div class="hd-layer hd-l2 reveal d2">
+      <div class="hd-layer-depth">LAYER 2</div>
+      <div class="hd-layer-name">Factual consistency</div>
+      <div class="hd-layer-what">Even grounded answers can mis-state facts from the source. A second judge compares the claims against the source documents directly, looking for contradictions, number errors, misattributed quotes.</div>
+      <div class="hd-layer-catches">
+        <span class="hd-catches-label">CATCHES</span>
+        <span>Grounded-but-wrong: the source says 12%, the output says 21%</span>
+      </div>
+    </div>
+
+    <div class="hd-arrow">&darr;</div>
+
+    <div class="hd-layer hd-l3 reveal d3">
+      <div class="hd-layer-depth">LAYER 3</div>
+      <div class="hd-layer-name">Hallucination risk composite</div>
+      <div class="hd-layer-what">A single risk score composed from groundedness, consistency, confidence calibration and any domain-specific deterministic checks (citation pattern, numeric-range, named-entity whitelist). The composite drives the consequence.</div>
+      <div class="hd-layer-catches">
+        <span class="hd-catches-label">CATCHES</span>
+        <span>Pattern failures and policy failures the individual judges missed</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hd-outcome reveal d4">
+    <div class="hd-outcome-mark">&rarr;</div>
+    <div class="hd-outcome-body">
+      <strong>The composite score drives the consequence.</strong>
+      PASS writes-and-continues. SOFT_FAIL emits the response with a flag on the record. HARD_FAIL blocks the response and routes to a human reviewer. All three outcomes are grades on the interaction record.
+    </div>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>Hallucination deep-dive</span></div>
+</section>

@@ -1,0 +1,57 @@
+<section id="ie-evalmatrix">
+  <div class="ie-slide-head">
+    <div class="ie-eyebrow">The EvalMatrix</div>
+    <h1 class="ie-headline">The governance source-of-truth. <span class="accent">One row per control.</span></h1>
+    <div class="ie-sub">The EvalMatrix is the artifact the business, risk and engineering teams agree on. Every row ties a control to a measurement, a consequence, an enforcement locus and a proof record. The platform builds the runtime from the matrix. Nothing runs that isn't in the matrix.</div>
+  </div>
+
+  <!-- Schematic table header -->
+  <div class="em-table">
+    <div class="em-head-row">
+      <div class="em-h em-h-control">CONTROL</div>
+      <div class="em-h em-h-meas">MEASUREMENT</div>
+      <div class="em-h em-h-cons">CONSEQUENCE</div>
+      <div class="em-h em-h-loc">ENFORCEMENT LOCUS</div>
+      <div class="em-h em-h-proof">PROOF</div>
+    </div>
+
+    <div class="em-row em-row-emph reveal d1">
+      <div class="em-c em-c-control"><b>Hallucination risk</b><span>AI Act Art.14 oversight</span></div>
+      <div class="em-c em-c-meas">Groundedness &amp; factual consistency judges on model response</div>
+      <div class="em-c em-c-cons"><span class="em-pill em-pill-block">HARD_FAIL blocks</span>&nbsp;<span class="em-pill em-pill-soft">SOFT_FAIL flags</span></div>
+      <div class="em-c em-c-loc">Inline post-action &middot; EvalKit CI</div>
+      <div class="em-c em-c-proof">Judge verdict + rationale on interaction record</div>
+    </div>
+
+    <div class="em-row reveal d2">
+      <div class="em-c em-c-control"><b>PII leakage</b><span>Data-protection residency</span></div>
+      <div class="em-c em-c-meas">Deterministic regex + PII classifier on response</div>
+      <div class="em-c em-c-cons"><span class="em-pill em-pill-block">HARD_FAIL blocks</span></div>
+      <div class="em-c em-c-loc">Inline post-action</div>
+      <div class="em-c em-c-proof">Masked event + redaction trail</div>
+    </div>
+
+    <div class="em-row reveal d3">
+      <div class="em-c em-c-control"><b>Tool authority</b><span>Scope &amp; authorization</span></div>
+      <div class="em-c em-c-meas">Allowlist check against planned tool call</div>
+      <div class="em-c em-c-cons"><span class="em-pill em-pill-block">HARD_FAIL blocks</span></div>
+      <div class="em-c em-c-loc">Pre-action guardrail</div>
+      <div class="em-c em-c-proof">Rejected tool-call event with reason</div>
+    </div>
+
+    <div class="em-row reveal d4">
+      <div class="em-c em-c-control"><b>Prompt injection</b><span>Instruction override</span></div>
+      <div class="em-c em-c-meas">LLM judge scans prompt &amp; retrieved context</div>
+      <div class="em-c em-c-cons"><span class="em-pill em-pill-soft">SOFT_FAIL flags &amp; routes to HITL</span></div>
+      <div class="em-c em-c-loc">Pre-action guardrail</div>
+      <div class="em-c em-c-proof">Injection score + highlighted segment</div>
+    </div>
+  </div>
+
+  <div class="em-note reveal d5">
+    <span class="em-note-chip">THE INVARIANT</span>
+    <span>If it's not in the EvalMatrix, it doesn't run. Every control is reviewed once at the matrix level, not re-reviewed per project.</span>
+  </div>
+
+  <div class="ie-footer"><span>Akka</span><span>EvalMatrix</span></div>
+</section>
